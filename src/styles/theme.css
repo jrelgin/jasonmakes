@@ -195,11 +195,13 @@
    */
   --transition-property-none: none;
   --transition-property-all: all;
-  --transition-property-default: background-color, border-color, color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;
+  --transition-property-default: background-color, border-color, color, fill, stroke, opacity, box-shadow, transform, translate, scale, rotate, filter, backdrop-filter;
   --transition-property-colors: background-color, border-color, color, fill, stroke;
   --transition-property-opacity: opacity;
   --transition-property-shadow: box-shadow;
-  --transition-property-transform: transform;
+  /* Tailwind v4 scale-*, translate-* and rotate-* set the individual CSS
+   * properties, not `transform`, so they must be listed to animate. */
+  --transition-property-transform: transform, translate, scale, rotate;
 
   --transition-duration-75: 75ms;
   --transition-duration-100: 100ms;

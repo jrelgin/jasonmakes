@@ -41,7 +41,7 @@ export default function FeatureCard({
               alt={image.alt}
               fill
               sizes="(max-width: 768px) 100vw, 40vw"
-              className="object-cover transition-transform duration-700 group-hover:scale-105"
+              className="object-cover transition-transform duration-700 ease-[cubic-bezier(0.19,1,0.22,1)] motion-safe:group-hover:scale-105"
             />
           </div>
         )}
@@ -62,7 +62,7 @@ export default function FeatureCard({
             {cta}
             <span
               aria-hidden="true"
-              className="transition-transform duration-300 group-hover:translate-x-1"
+              className="transition-transform duration-300 ease-[cubic-bezier(0.19,1,0.22,1)] motion-safe:group-hover:translate-x-1"
             >
               →
             </span>
