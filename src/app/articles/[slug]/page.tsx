@@ -87,7 +87,7 @@ export default async function Page({ params }: Params) {
           <FeatureImage
             src={resolveArticleFeatureImage(article)}
             alt={article.title}
-            aspect="wide"
+            aspect={article.heroImage ? "natural" : "wide"}
             sizes="(max-width: 768px) 100vw, 768px"
           />
 
