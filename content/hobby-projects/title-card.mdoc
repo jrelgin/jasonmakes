@@ -1,0 +1,35 @@
+---
+title: Title Card
+status: published
+excerpt: >-
+  A cleaned-up Android TV and projector setup: bloat and ads switched off over
+  ADB, and a minimal home screen I built for the family.
+publishDate: 2026-12-06
+heroImage: /images/hobby-projects/title-card/heroImage.png
+projectType: Home setup
+projectStatus: In use
+builtWith:
+  - ADB
+  - Android (Java)
+  - Vercel
+highlights:
+  - Switched off ads and bloat on a Sony Android TV and an XGIMI projector, with every change logged and reversible.
+  - A black, Swiss-style home screen with the date, a faint giant clock, a shared note and the family calendar.
+  - A kids mode with animated scenes that change with the time of day.
+sortOrder: 11
+tags:
+  - Android TV
+  - Hardware
+  - Home
+---
+## Why I Built It
+
+Our Sony TV had gotten slow and full of ads, and the projector was worse with only 2 GB of memory. I wanted both to feel calm again, and to make the TV home screen something the whole family actually uses.
+
+## How It Works
+
+Claude Code connects to each device over ADB on Wi-Fi and disables the ad, tracking and maker apps without rooting anything. Every change is logged, and a restore script puts it all back. On the projector that freed about 300 MB of memory.
+
+Title Card is a small launcher I built to replace the stock home screen. It shows the date over a faint giant clock, a short note, the family calendar and a row of apps. The note comes from a tiny web page: scan a QR code on the TV, type a line, and it shows up on the screen within a minute.
+
+Kids mode swaps the home screen for animated scenes (space, the sea, a window and a stage) that change with the time of day.
