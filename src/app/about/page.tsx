@@ -1,4 +1,5 @@
 import DriftingWave from "@/components/DriftingWave";
+import FeatureImage from "@/components/FeatureImage";
 import PageShell from "@/components/PageShell";
 import MarkdocContent from "@/components/markdoc/MarkdocContent";
 import { buildListingMetadata } from "../../../lib/config/site";
@@ -29,6 +30,12 @@ export default async function AboutPage() {
             <p className="u-lede mt-5 text-2xl">{about.lede}</p>
             <DriftingWave className="mt-8" />
           </div>
+
+          <FeatureImage
+            src="/images/about/jason-elgin.jpg"
+            alt={`Portrait of ${settings.authorName}`}
+            aspect="natural"
+          />
 
           {about.body && (
             <div className="ink-prose u-rise u-rise-1 mt-10 max-w-2xl">
