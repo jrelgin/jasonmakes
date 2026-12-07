@@ -13,8 +13,8 @@ builtWith:
   - Android (Java)
   - Vercel
 highlights:
-  - Switched off ads and bloat on a Sony Android TV and an XGIMI projector, with every change logged and reversible.
-  - A black, Swiss-style home screen with the date, a faint giant clock, a shared note and the family calendar.
+  - Switched off ads and bloat on a Sony Android TV and an XGIMI projector, with every change logged and a script to undo it.
+  - A black, Swiss-style home screen with the date and time, a shared note and the family calendar.
   - A kids mode with animated scenes that change with the time of day.
 sortOrder: 11
 tags:
@@ -28,8 +28,8 @@ Our Sony TV had gotten slow and full of ads, and the projector was worse with on
 
 ## How It Works
 
-Claude Code connects to each device over ADB on Wi-Fi and disables the ad, tracking and maker apps without rooting anything. Every change is logged, and a restore script puts it all back. On the projector that freed about 300 MB of memory.
+Claude Code connects to each device over ADB on Wi-Fi and disables the ad, tracking and maker apps without rooting anything. Every change is logged, and a restore script switches it all back on. On the TV I also removed a couple of dozen apps nobody used, which can be reinstalled from the Play Store.
 
-Title Card is a small launcher I built to replace the stock home screen. It shows the date over a faint giant clock, a short note, the family calendar and a row of apps. The note comes from a tiny web page: scan a QR code on the TV, type a line, and it shows up on the screen within a minute.
+Title Card is a small launcher I built to replace the stock home screen. On the TV it shows the date and time, a short note, the family calendar and a row of apps. The projector version drops the note and calendar for a big clock. The note comes from a tiny web page: scan a QR code on the TV, type a line, and it shows up on the screen within a minute.
 
 Kids mode swaps the home screen for animated scenes (space, the sea, a window and a stage) that change with the time of day.

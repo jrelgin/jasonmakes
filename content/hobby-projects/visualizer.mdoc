@@ -1,0 +1,38 @@
+---
+title: "Visualizer"
+status: published
+excerpt: "A native macOS music visualizer that moves with whatever Spotify is playing, headphones included."
+publishDate: 2026-11-18
+heroImage: /images/hobby-projects/visualizer/heroImage.png
+projectType: "Mac app"
+projectStatus: "Usable"
+builtWith:
+  - Swift
+  - Metal
+  - Core Audio process taps
+highlights:
+  - "Listens to Spotify's audio output directly, so it needs no Spotify API and works through headphones."
+  - "Four scenes (Prism, Wormhole, Liquid and Cathedral) that change on drops and phrases."
+  - "Detects kick drums and drops, and adapts to each song's loudness."
+repoUrl: "https://github.com/jrelgin/visualizer"
+sortOrder: 12
+tags:
+  - macOS
+  - Metal
+  - Music
+  - Graphics
+---
+
+## Why I Built It
+
+I wanted something to look at while music plays: a visualizer that reacts to the song that is actually on, without a Spotify developer account or routing audio through a virtual device.
+
+## How It Works
+
+Visualizer taps Spotify's audio output with a Core Audio process tap, which macOS 14.2 and later allow with the System Audio Recording permission. Nothing is recorded or saved. It re-taps on its own when Spotify launches or the output device changes, such as when AirPods connect.
+
+The audio goes through an FFT into 128 bands. From those the app tracks bass, mids and treble, finds kick drums and spots drops. Each scene is a Metal shader that renders into its own feedback buffer, and a post pass adds bloom, a beat-driven colour fringe and a dissolve between scenes.
+
+## What I Like About It
+
+In the Cathedral scene the camera flies down an endless corridor and turns into a crossing corridor when the song drops, so the music steers the flight.
