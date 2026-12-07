@@ -299,7 +299,12 @@ li:last-child > .index-row {
   line-height: 1.8;
 }
 
-.ink-prose > * + * {
+/* Markdoc renders the body inside an <article> (its default `document` node),
+ * so the rhythm and drop-cap rules target that wrapper's children as well as
+ * direct children. Without the `> article` form, paragraphs kept Tailwind's
+ * zero margins and ran together. */
+.ink-prose > * + *,
+.ink-prose > article > * + * {
   margin-top: 1.35em;
 }
 
@@ -503,7 +508,8 @@ li:last-child > .index-row {
  * of lines and aligns its cap-height to the first line and its baseline to the
  * Nth line automatically. Firefox (no `initial-letter` support) falls back to a
  * tuned `float` recipe below. */
-.ink-prose--dropcap > p:first-of-type::first-letter {
+.ink-prose--dropcap > p:first-of-type::first-letter,
+.ink-prose--dropcap > article > p:first-of-type::first-letter {
   font-family: var(--font-gloock), serif;
   color: var(--u-accent);
   -webkit-initial-letter: 3;
@@ -516,7 +522,8 @@ li:last-child > .index-row {
  * font-size 3.35em with line-height 0.74 seats the cap-height against the first
  * line and drops the baseline onto the third line. */
 @supports not (initial-letter: 3) {
-  .ink-prose--dropcap > p:first-of-type::first-letter {
+  .ink-prose--dropcap > p:first-of-type::first-letter,
+  .ink-prose--dropcap > article > p:first-of-type::first-letter {
     float: left;
     font-size: 3.35em;
     line-height: 0.74;
@@ -528,13 +535,15 @@ li:last-child > .index-row {
 /* Reduce the cap to two lines on small screens so it does not crowd the
  * tighter line wrapping. */
 @media (max-width: 767px) {
-  .ink-prose--dropcap > p:first-of-type::first-letter {
+  .ink-prose--dropcap > p:first-of-type::first-letter,
+  .ink-prose--dropcap > article > p:first-of-type::first-letter {
     -webkit-initial-letter: 2;
     initial-letter: 2;
   }
 
   @supports not (initial-letter: 2) {
-    .ink-prose--dropcap > p:first-of-type::first-letter {
+    .ink-prose--dropcap > p:first-of-type::first-letter,
+    .ink-prose--dropcap > article > p:first-of-type::first-letter {
       font-size: 2.55em;
       line-height: 0.78;
     }
