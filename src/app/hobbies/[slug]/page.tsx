@@ -92,7 +92,7 @@ export default async function Page({ params }: Params) {
         <div className="read-veil">
           <DetailPageHeader
             backHref="/hobbies"
-            backLabel="Hobbies"
+            backLabel="Hobby Projects"
             eyebrow={hobbyProject.projectType}
             title={hobbyProject.title}
           >

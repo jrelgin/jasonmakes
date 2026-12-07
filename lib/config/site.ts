@@ -60,7 +60,7 @@ export function buildContentMetadata(input: {
 
 /**
  * Lighter metadata builder for listing/index pages (Articles, Case Studies,
- * Hobbies, About). Adds a canonical URL and `website`-type OpenGraph/Twitter
+ * Hobby Projects, About). Adds a canonical URL and `website`-type OpenGraph/Twitter
  * cards. `title` is the full page title (already suffixed with the site name).
  */
 export function buildListingMetadata(input: {

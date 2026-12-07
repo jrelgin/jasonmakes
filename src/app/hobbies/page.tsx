@@ -10,7 +10,7 @@ import {
 } from "../../../lib/data/content";
 
 export const metadata = buildListingMetadata({
-  title: "Hobbies | Jason Makes",
+  title: "Hobby Projects | Jason Makes",
   description:
     "Personal tools, games, plugins, and experiments built by Jason Elgin",
   path: "/hobbies",
@@ -18,7 +18,7 @@ export const metadata = buildListingMetadata({
 
 export const dynamic = "force-static";
 
-export default async function HobbiesPage() {
+export default async function HobbyProjectsPage() {
   const hobbyProjects = await listHobbyProjects();
   const [featured, ...rest] = hobbyProjects;
 
@@ -28,7 +28,7 @@ export default async function HobbiesPage() {
         <div className="read-veil">
           <PageHeader
             eyebrow="Side Projects"
-            title="Hobbies"
+            title="Hobby Projects"
             subtitle="Personal tools, games, plugins, and small systems built because they seemed useful, delightful, or worth learning from."
           />
 

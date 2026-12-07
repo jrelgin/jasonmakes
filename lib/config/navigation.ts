@@ -11,6 +11,6 @@ export type NavItem = {
 export const NAVIGATION_ITEMS: NavItem[] = [
   { label: "About", href: "/about", match: "exact" },
   { label: "Articles", href: "/articles" },
-  { label: "Hobbies", href: "/hobbies" },
+  { label: "Hobby Projects", href: "/hobbies" },
   { label: "Case Studies", href: "/case-studies" },
 ];
