@@ -49,7 +49,7 @@ The Daily Profile system runs via an hourly cron job (`/api/cron/update-profile`
    - Preserves previous good reading data when the tag is empty or the API fails
 
 3. **Spotify Integration** (`lib/providers/spotify.ts`):
-   - Uses a user refresh token; on this app it expires after 180 days. When the cron logs "Spotify refresh token expired or revoked", run `pnpm spotify:auth` and update `SPOTIFY_REFRESH_TOKEN`
+   - Uses a user refresh token; on this app it expires after 180 days. When the cron logs "Spotify refresh token expired or revoked", run `pnpm spotify:auth`: it writes the new token to `.env.local` and Vercel Production and redeploys. A local scheduled task (`refresh-spotify-token`) runs it monthly with `--yes --min-age-days 120`
    - On failure the cron keeps the previous track from KV (with its original `lastUpdated`)
    - Fetches recently played tracks
    - Includes artist, album, and play time
