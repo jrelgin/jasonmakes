@@ -36,6 +36,10 @@ export default function DailyProfilePanel({
   const [entered, setEntered] = useState(false);
   const [detailsMounted, setDetailsMounted] = useState(false);
   const [detailsVisible, setDetailsVisible] = useState(false);
+  // While the details are showing, the caption keeps its closed height so
+  // nothing else on the page moves; the panel floats out of that slot.
+  const [slotHeight, setSlotHeight] = useState<number | null>(null);
+  const shellRef = useRef<HTMLDivElement>(null);
   const dialogId = useId();
   const titleId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -45,6 +49,8 @@ export default function DailyProfilePanel({
   const closeTimerRef = useRef<number | null>(null);
   const revealTimerRef = useRef<number | null>(null);
   const reducedMotionRef = useRef(false);
+  const detailsMountedRef = useRef(false);
+  detailsMountedRef.current = detailsMounted;
 
   const clearPanelTimers = useCallback(() => {
     if (closeTimerRef.current !== null) {
@@ -73,6 +79,7 @@ export default function DailyProfilePanel({
     const finishClose = () => {
       closeTimerRef.current = null;
       setDetailsMounted(false);
+      setSlotHeight(null);
     };
 
     if (reducedMotionRef.current) {
@@ -93,6 +100,9 @@ export default function DailyProfilePanel({
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : triggerRef.current;
+    if (shellRef.current && !detailsMountedRef.current) {
+      setSlotHeight(shellRef.current.offsetHeight);
+    }
     setDetailsMounted(true);
     setOpen(true);
 
@@ -200,8 +210,11 @@ export default function DailyProfilePanel({
 
   return (
     <div
+      ref={shellRef}
       className="daily-profile-shell"
       data-entered={entered}
+      data-floating={detailsMounted}
+      style={slotHeight === null ? undefined : { height: slotHeight }}
       data-open={open}
       data-ready={ready}
     >
