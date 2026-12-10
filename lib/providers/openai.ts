@@ -10,7 +10,8 @@ const openai = new OpenAI({
 });
 
 // Default prompt if Edge Config isn't available
-const DEFAULT_SYSTEM_PROMPT = `You generate a short, casual, first-person blurb about Jason based on his recent activity.
+const DEFAULT_SYSTEM_PROMPT = `You write a short, casual daily blurb for Jason's homepage, in his own voice.
+Always write in the first person as Jason ("I", "me", "my"); never refer to him by name or as "he".
 Use the provided weather, article reading, and music listening data to create a single sentence (60-80 tokens)
 that feels natural and conversational. Don't use bullet points or lists.`;
 
@@ -50,7 +51,7 @@ export async function generateBlurb(
     // Prepare user message with profile data
     const userMessage: ChatCompletionMessageParam = {
       role: "user",
-      content: `Generate a short, casual one-sentence blurb about Jason based on this data:
+      content: `Write a short, casual one-sentence blurb in the first person, as Jason, based on this data:
       
 Weather: ${weather?.city || "Unknown location"}, ${
         weather?.temperature || "unknown"
@@ -75,7 +76,7 @@ Current date and time: ${new Date().toLocaleString("en-US", {
         timeZone: "America/New_York",
       })}
 
-Create a natural-sounding, casual sentence (max 80 tokens) that mentions these activities.`,
+Create a natural-sounding, casual first-person sentence (max 80 tokens) that mentions these activities.`,
     };
 
     // Call OpenAI chat completions API with timeout
