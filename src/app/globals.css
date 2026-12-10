@@ -95,6 +95,37 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Homepage 3D aluminium plate logo (src/components/plate-logo.tsx). Same idea
+   as the foam logo above: the frame is bigger than the plate so it can tilt,
+   and negative margins pull the plate back onto the nav's padding edge. */
+.plate-logo {
+  --plate-w: clamp(6.8rem, 5.6rem + 2.4vw, 7.6rem);
+  width: var(--plate-w);
+  aspect-ratio: 6.6 / 4.4;
+  margin: calc(var(--plate-w) * -0.06) calc(var(--plate-w) * -0.08)
+    calc(var(--plate-w) * -0.07) calc(var(--plate-w) * -0.07);
+  position: relative;
+  opacity: 0;
+  transition: opacity 700ms ease;
+}
+
+.plate-logo[data-ready="true"] {
+  opacity: 1;
+}
+
+.plate-logo canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
 .daily-profile-shell {
   position: fixed;
   right: clamp(1rem, 3vw, 2.5rem);

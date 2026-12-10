@@ -80,14 +80,20 @@ def fillet(loop, r):
     return out
 
 
-def letter_geometry(o, dg, rim_steps=12, split_skin=False):
+def letter_geometry(
+    o, dg, rim_steps=12, split_skin=False, depth=None, bevel=None, corner=None, loops=None
+):
     """Returns (verts, faces, vertex_normals, face_materials) for one outline
     curve object `o` (flat, filled). With split_skin, an extra edge loop is
     put where the ivory skin ends and faces get material 0 (skin) / 1 (core).
     """
-    H = DEPTH / 2
+    DEPTH_ = DEPTH if depth is None else depth
+    BEVEL_ = BEVEL if bevel is None else bevel
+    CORNER_ = CORNER if corner is None else corner
+    H = DEPTH_ / 2
     PHI = [math.radians(90) * j / rim_steps for j in range(rim_steps + 1)]
-    loops = [fillet(lp, CORNER) for lp in boundary_loops(o, dg)]
+    # `loops` lets a caller edit the outline first (e.g. add stencil bridges).
+    loops = [fillet(lp, CORNER_) for lp in (loops if loops is not None else boundary_loops(o, dg))]
     P = np.array([(p.x, p.y) for lp in loops for p in lp])
     n = len(P)
     nxt_i, off = np.zeros(n, dtype=int), 0
@@ -114,13 +120,13 @@ def letter_geometry(o, dg, rim_steps=12, split_skin=False):
         C = A[None] + u[..., None] * AB[None]
         return np.sqrt(((T[:, None, :] - C) ** 2).sum(2)).min(1)
 
-    lo_, hi_ = np.zeros(n), np.full(n, BEVEL)
+    lo_, hi_ = np.zeros(n), np.full(n, BEVEL_)
     for _ in range(14):
         mid = (lo_ + hi_) / 2
         ok = clearance(P + N * mid[:, None]) >= 0.97 * mid
         lo_, hi_ = np.where(ok, mid, lo_), np.where(ok, hi_, mid)
     # Stop short of the stroke's centre line so opposite sides never touch.
-    m = np.maximum(np.where(lo_ < BEVEL * 0.999, lo_ * 0.82, lo_), 0.004)
+    m = np.maximum(np.where(lo_ < BEVEL_ * 0.999, lo_ * 0.82, lo_), 0.004)
     # Ease the roll width along the outline (by distance, so it does not
     # depend on how finely the curve is sampled).
     seg = np.linalg.norm(P[nxt_i] - P, axis=1)
@@ -142,9 +148,9 @@ def letter_geometry(o, dg, rim_steps=12, split_skin=False):
             add_ring(
                 (sign, j),
                 P + N * (m * (1 - s_))[:, None],
-                sign * (H - BEVEL * (1 - c_)),
+                sign * (H - BEVEL_ * (1 - c_)),
                 -N * (s_ / m)[:, None],
-                np.full(n, sign * c_ / BEVEL),
+                np.full(n, sign * c_ / BEVEL_),
             )
     if split_skin:
         add_ring("cut", P, H - FACE_LAYER, -N, np.zeros(n))
