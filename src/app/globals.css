@@ -235,8 +235,8 @@ body {
   container-type: inline-size;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  padding: 1.25rem 1.25rem 1.125rem;
+  gap: 0.5em;
+  padding: 1.25em 1.25em 1.125em;
 }
 
 /* Gloock, sized to the panel so the designed line breaks always fit: the
@@ -245,7 +245,7 @@ body {
 .home-intro__title {
   margin: 0;
   font-family: var(--font-gloock), serif;
-  font-size: min(1.875rem, 100cqi / 9.8);
+  font-size: min(1.875em, 100cqi / 9.8);
   font-weight: 400;
   line-height: 1.1;
   letter-spacing: -0.015em;
@@ -254,7 +254,7 @@ body {
 
 .home-intro__sub {
   margin: 0;
-  font-size: 0.9375rem;
+  font-size: 0.9375em;
   line-height: 1.4;
   color: var(--u-ink-muted);
 }
@@ -281,7 +281,7 @@ body {
 /* Latest ------------------------------------------------------------------ */
 .home-latest {
   box-sizing: border-box;
-  padding: 0.25rem;
+  padding: 0.25em;
   border: 1px solid var(--home-card-border);
   border-radius: var(--home-card-radius);
   background: var(--home-card);
@@ -318,8 +318,8 @@ body {
   height: 100%;
   box-sizing: border-box;
   flex-direction: column;
-  gap: 0.625rem;
-  padding: 0.625rem 0.75rem;
+  gap: 0.625em;
+  padding: 0.625em 0.75em;
   border-radius: 3px;
   color: inherit;
   text-decoration: none;
@@ -375,11 +375,11 @@ body {
 .home-latest__text {
   display: flex;
   flex-direction: column;
-  gap: 0.125rem;
+  gap: 0.125em;
 }
 
 .home-latest__title {
-  font-size: 0.9375rem;
+  font-size: 0.9375em;
   font-weight: 600;
   line-height: 1.3;
   text-wrap: balance;
@@ -387,7 +387,7 @@ body {
 
 .home-latest__meta {
   font-family: var(--font-geist-mono), monospace;
-  font-size: 0.6875rem;
+  font-size: 0.6875em;
   color: var(--home-card-dim);
 }
 
@@ -400,17 +400,17 @@ body {
   }
 
   .home-intro {
-    gap: 0.875rem;
-    padding: 1.75rem 1.75rem 1.625rem;
+    gap: 0.875em;
+    padding: 1.75em 1.75em 1.625em;
   }
 
   .home-intro__title {
-    font-size: min(2.875rem, 100cqi / 13.8);
+    font-size: min(2.875em, 100cqi / 13.8);
     line-height: 1.08;
   }
 
   .home-intro__sub {
-    font-size: 1.125rem;
+    font-size: 1.125em;
   }
 
   .br-wide {
@@ -440,7 +440,7 @@ body {
   }
 
   .home-latest__item {
-    padding: 0.5rem 0.5rem 0.75rem;
+    padding: 0.5em 0.5em 0.75em;
   }
 
   .home-latest__media {
@@ -448,16 +448,22 @@ body {
   }
 
   .home-latest__text {
-    gap: 0.25rem;
-    padding: 0 0.25rem;
+    gap: 0.25em;
+    padding: 0 0.25em;
   }
 }
 
-/* Desktop: intro and latest in a column bottom-left, caption bottom-right. */
+/* Desktop: intro and latest in a column bottom-left, caption bottom-right.
+   Everything in the left panel is sized in em, so --home-lead-size scales it
+   as a whole: 16px up to a 1440px-wide window, where the 45em panel is half
+   the width, then growing with the window so it stays about half. The height
+   term stops it short of the header on wide, short windows (the panel is
+   about 29em tall, so 100vh / 41 holds it to roughly 70% of the height). */
 @media (min-width: 1024px) {
   .home-overlay {
+    --home-lead-size: max(1rem, min(100vw / 90, 100vh / 41));
     grid-template-columns:
-      minmax(0, 45rem) minmax(2.5rem, 1fr)
+      minmax(0, calc(var(--home-lead-size) * 45)) minmax(2.5rem, 1fr)
       clamp(18.75rem, 28vw, 25rem);
     grid-template-rows: minmax(0, 1fr) auto auto;
     grid-template-areas: ". . ." "intro . current" "latest . current";
@@ -465,7 +471,7 @@ body {
   }
 
   .home-intro {
-    padding: 2rem 2.25rem 1.875rem;
+    padding: 2em 2.25em 1.875em;
   }
 
   /* Intro and latest work become one glass panel, with a hairline between
@@ -473,6 +479,7 @@ body {
   .home-lead {
     grid-row: 2 / 4;
     grid-column: 1;
+    font-size: var(--home-lead-size);
     display: flex;
     flex-direction: column;
     border: 1px solid var(--home-glass-border);
@@ -496,12 +503,12 @@ body {
   }
 
   .home-lead > .home-latest {
-    padding: 0 1.5rem 1.25rem;
+    padding: 0 1.5em 1.25em;
     color: var(--u-ink-strong);
   }
 
   .home-lead .home-latest__list {
-    padding-top: 1rem;
+    padding-top: 1em;
     border-top: 1px solid var(--home-glass-border);
   }
 

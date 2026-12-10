@@ -11,8 +11,7 @@ import {
 
 export const metadata = buildListingMetadata({
   title: "Hobby Projects | Jason Makes",
-  description:
-    "Games, tools, plugins, and experiments I build on my own time.",
+  description: "Games, tools, plugins, and experiments I build on my own time.",
   path: "/hobbies",
 });
 

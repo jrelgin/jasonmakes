@@ -7,7 +7,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import DailyProfilePanel from "@/src/app/components/DailyProfilePanel";
+import DailyProfilePanel from "../../src/app/components/DailyProfilePanel";
 
 function mockMotionPreference(reducedMotion = false) {
   window.matchMedia = vi.fn().mockReturnValue({
