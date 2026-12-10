@@ -893,9 +893,10 @@ body {
 }
 
 :root[data-theme="twilight"] .nav-plate {
-  --plate: #b6b7ba;
+  /* A mid silver: bright silver on the dark sky made the bar jump forward. */
+  --plate: #9a9ca1;
   --plate-ink: #17191e;
-  --plate-ink-dim: rgb(23 25 30 / 0.68);
+  --plate-ink-dim: rgb(23 25 30 / 0.8);
   --plate-hover: rgb(0 0 0 / 0.07);
   --plate-inlay: #17191e;
   --plate-inlay-ink: #ece9e2;

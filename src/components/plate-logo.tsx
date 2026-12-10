@@ -110,7 +110,7 @@ const RIGS: Record<SiteTheme, LightRig> = {
     hemi: 0.5,
     env: 0.5,
     shadow: "rgba(0, 0, 0, 0.45)",
-    plate: 0xc9cbd0, // silver
+    plate: 0xaaacb0, // mid silver, matched to the nav bar's night colour
     inlay: 0x15171d,
   },
 };
