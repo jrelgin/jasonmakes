@@ -3,7 +3,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 
 import type { SiteTheme } from "@/lib/site-theme";
 
@@ -36,26 +35,6 @@ const REST_ROLL = 0;
 const METALNESS = 0.82;
 const ROUGHNESS = 0.44;
 
-// Dev-only tuning panel state (see PlateLogoTuner). Kept on globalThis so the
-// running render loop and a hot-reloaded panel always share one object.
-type Tune = {
-  yaw: number;
-  pitch: number;
-  roll: number;
-  zoom: number;
-  dirty: boolean;
-};
-const tuneHost = globalThis as typeof globalThis & { __plateLogoTune?: Tune };
-if (!tuneHost.__plateLogoTune) {
-  tuneHost.__plateLogoTune = {
-    yaw: REST_YAW,
-    pitch: REST_PITCH,
-    roll: REST_ROLL,
-    zoom: 1,
-    dirty: false,
-  };
-}
-const tune: Tune = tuneHost.__plateLogoTune;
 
 // How far it leans toward a mouse that is merely hovering over it.
 const HOVER_YAW = 0.24;
@@ -400,8 +379,7 @@ export default function PlateLogo() {
             0.0005;
         active = moving || !lightSettled;
         const bobbing = !reducedMotion.matches;
-        if (!active && !bobbing && !dirty && !tune.dirty) return;
-        tune.dirty = false;
+        if (!active && !bobbing && !dirty) return;
         lastDraw = now;
 
         const t = now / 1000;
@@ -409,10 +387,9 @@ export default function PlateLogo() {
         const bobPitch = bobbing ? Math.sin(t * 0.47 + 1.3) * 0.025 : 0;
         const bobY = bobbing ? Math.sin(t * 0.8) * 0.035 : 0;
 
-        logo.rotation.y = tune.yaw + pose.yaw + bobYaw;
-        logo.rotation.x = tune.pitch + pose.pitch + bobPitch;
-        logo.rotation.z = tune.roll - pose.yaw * pose.pitch * 0.5;
-        logo.scale.setScalar(tune.zoom);
+        logo.rotation.y = REST_YAW + pose.yaw + bobYaw;
+        logo.rotation.x = REST_PITCH + pose.pitch + bobPitch;
+        logo.rotation.z = REST_ROLL - pose.yaw * pose.pitch * 0.5;
         // It gives a little under the finger, like something floating.
         logo.position.set(pose.yaw * 0.28, -pose.pitch * 0.24 + bobY, 0);
 
@@ -505,72 +482,7 @@ export default function PlateLogo() {
     >
       <div ref={wrapRef} className="plate-logo" data-ready={status === "ready"}>
         <canvas ref={canvasRef} />
-        {process.env.NODE_ENV === "development" && <PlateLogoTuner />}
       </div>
     </Link>
-  );
-}
-
-// Development only: sliders for dialling in the resting pose. Values are not
-// saved; copy them into REST_YAW / REST_PITCH / REST_ROLL above to keep them.
-function PlateLogoTuner() {
-  const [mounted, setMounted] = useState(false);
-  const [v, setV] = useState({
-    yaw: tune.yaw,
-    pitch: tune.pitch,
-    roll: tune.roll,
-    zoom: tune.zoom,
-  });
-  useEffect(() => setMounted(true), []);
-  if (!mounted) return null;
-  const rows = [
-    ["yaw", -1.2, 1.2],
-    ["pitch", -0.8, 0.8],
-    ["roll", -0.5, 0.5],
-    ["zoom", 0.5, 1.4],
-  ] as const;
-  return createPortal(
-    <div
-      style={{
-        position: "fixed",
-        left: 12,
-        bottom: 64,
-        zIndex: 9999,
-        padding: "10px 12px",
-        borderRadius: 8,
-        background: "rgba(10,14,28,0.92)",
-        color: "#fff",
-        font: "12px/1.4 ui-monospace, monospace",
-        width: 270,
-      }}
-    >
-      <div style={{ marginBottom: 6, opacity: 0.7 }}>logo rest pose (dev)</div>
-      {rows.map(([key, min, max]) => (
-        <label
-          key={key}
-          style={{ display: "flex", alignItems: "center", gap: 8 }}
-        >
-          <span style={{ width: 38 }}>{key}</span>
-          <input
-            type="range"
-            min={min}
-            max={max}
-            step={0.01}
-            value={v[key]}
-            style={{ flex: 1 }}
-            onChange={(e) => {
-              const n = Number(e.target.value);
-              tune[key] = n;
-              tune.dirty = true;
-              setV((prev) => ({ ...prev, [key]: n }));
-            }}
-          />
-          <span style={{ width: 40, textAlign: "right" }}>
-            {v[key].toFixed(2)}
-          </span>
-        </label>
-      ))}
-    </div>,
-    document.body,
   );
 }
