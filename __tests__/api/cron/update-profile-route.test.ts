@@ -114,6 +114,20 @@ describe("cron update-profile route", () => {
     process.env = originalEnv;
   });
 
+  it("passes the previous blurb to blurb generation", async () => {
+    vi.mocked(kv.get).mockImplementation(async (key) =>
+      key === "blurb" ? "Yesterday's note." : null,
+    );
+
+    await GET(makeRequest());
+
+    expect(generateBlurb).toHaveBeenCalledWith(
+      expect.any(Object),
+      12000,
+      "Yesterday's note.",
+    );
+  });
+
   it("stores Readwise reading data and passes it to blurb generation", async () => {
     vi.mocked(kv.get).mockResolvedValue(null);
     const reading = makeReading();
@@ -129,6 +143,7 @@ describe("cron update-profile route", () => {
     expect(generateBlurb).toHaveBeenCalledWith(
       expect.objectContaining({ reading }),
       12000,
+      null,
     );
     expect(revalidatePath).toHaveBeenCalledWith("/");
     expect(revalidatePath).not.toHaveBeenCalledWith("/about");

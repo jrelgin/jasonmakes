@@ -294,8 +294,15 @@ export async function GET(req: Request) {
     let blurb: string;
     try {
       logger.info("Generating AI blurb with OpenAI");
+      // The last blurb keeps the wording from repeating run to run.
+      let previousBlurb: string | null = null;
+      try {
+        previousBlurb = await kv.get<string>("blurb");
+      } catch (error) {
+        logger.warn(`Could not read the previous blurb: ${String(error)}`);
+      }
       // Call the OpenAI provider with a 12-second timeout
-      blurb = await generateBlurb(profile, 12000);
+      blurb = await generateBlurb(profile, 12000, previousBlurb);
       logger.providerSuccess("openai");
     } catch (error) {
       logger.providerFailure("openai", error);
