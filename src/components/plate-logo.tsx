@@ -97,19 +97,19 @@ const RIGS: Record<SiteTheme, LightRig> = {
     ground: 0xf0cfa4,
     hemi: 1.05,
     env: 0.8,
-    shadow: "rgba(10, 22, 48, 0.38)",
+    shadow: "rgba(10, 22, 48, 0.3)",
     plate: 0x22242a, // space grey
     inlay: 0xece9e2,
   },
   twilight: {
     body: { x: 0.25, y: 0.37 },
     key: 1.7,
-    keyColor: 0xffdf9e, // the scene's moon is gold
+    keyColor: 0xfff0d4, // the scene's moon is gold; only a hint of it here
     sky: 0x33457a,
-    ground: 0x0a1020,
+    ground: 0x5b6170, // bright enough that the plate reads as one even tone
     hemi: 0.5,
     env: 0.5,
-    shadow: "rgba(0, 0, 0, 0.55)",
+    shadow: "rgba(0, 0, 0, 0.45)",
     plate: 0xc9cbd0, // silver
     inlay: 0x15171d,
   },
@@ -249,12 +249,13 @@ export default function PlateLogo() {
         const ty = -lightDir.y * 4;
         key.position.lerp(new THREE.Vector3(tx, ty, 3.4), blend);
 
-        // Soft contact shadow, thrown away from the light.
-        const sx = -lightDir.x * 7;
-        const sy = -lightDir.y * 4 + 7;
-        canvas.style.filter = `drop-shadow(${sx.toFixed(1)}px ${sy.toFixed(
-          1,
-        )}px 9px ${to.shadow})`;
+        // A thin plate sits close to the page: a short, soft shadow straight
+        // below it (the same one the nav bar casts), with only a hint of lean
+        // away from the light.
+        const sx = -lightDir.x * 1;
+        canvas.style.filter = `drop-shadow(${sx.toFixed(1)}px 3px 4px ${
+          to.shadow
+        })`;
 
         lightSettled =
           Math.abs(to.key - rig.key) < 0.004 &&

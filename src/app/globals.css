@@ -867,6 +867,75 @@ body {
   }
 }
 
+/* Nav bar and its controls, colour-matched to the 3D plate logo beside it
+   (src/components/plate-logo.tsx): space grey with light lettering by day,
+   silver with dark lettering by night. Deliberately flat — no gradients,
+   grain or bevels. The logo is the one physical object; faking metal in CSS
+   next to it reads as dated. */
+.nav-plate {
+  --plate: #17191e;
+  --plate-ink: #ece9e2;
+  --plate-ink-dim: rgb(236 233 226 / 0.66);
+  --plate-hover: rgb(255 255 255 / 0.08);
+  --plate-inlay: #ece9e2;
+  --plate-inlay-ink: #17191e;
+  --plate-well: rgb(255 255 255 / 0.07);
+  --plate-key: rgb(255 255 255 / 0.16);
+  --plate-shadow: rgb(10 22 48 / 0.3);
+  color: var(--plate-ink);
+  background-color: var(--plate);
+  /* The same short shadow the logo casts. */
+  box-shadow: 0 3px 4px var(--plate-shadow);
+  transition:
+    color 500ms ease,
+    background-color 500ms ease;
+}
+
+:root[data-theme="twilight"] .nav-plate {
+  --plate: #b6b7ba;
+  --plate-ink: #17191e;
+  --plate-ink-dim: rgb(23 25 30 / 0.68);
+  --plate-hover: rgb(0 0 0 / 0.07);
+  --plate-inlay: #17191e;
+  --plate-inlay-ink: #ece9e2;
+  --plate-well: rgb(0 0 0 / 0.08);
+  --plate-key: rgb(255 255 255 / 0.7);
+  --plate-shadow: rgb(0 0 0 / 0.45);
+}
+
+.nav-plate .nav-plate-item {
+  color: var(--plate-ink-dim);
+}
+
+.nav-plate .nav-plate-item:hover {
+  color: var(--plate-ink);
+  background-color: var(--plate-hover);
+}
+
+/* Current page: filled with the opposite colour, like the logo's letters. */
+.nav-plate .nav-plate-item[data-active="true"] {
+  color: var(--plate-inlay-ink);
+  background-color: var(--plate-inlay);
+}
+
+.nav-plate [role="radiogroup"] {
+  background-color: var(--plate-well);
+  --tw-ring-color: transparent;
+}
+
+.nav-plate [role="radio"] {
+  color: var(--plate-ink-dim);
+}
+
+.nav-plate [role="radio"]:hover,
+.nav-plate [role="radio"][aria-checked="true"] {
+  color: var(--plate-ink);
+}
+
+.nav-plate .theme-thumb-fill {
+  background-color: var(--plate-key);
+}
+
 /* The homepage is a single fixed canvas that never scrolls. Lock overflow at
    all widths so the 100vw scene can't create a scrollbar (and so mobile 100dvh
    transitions don't leak a few px of scroll). overflow:hidden keeps <html> a

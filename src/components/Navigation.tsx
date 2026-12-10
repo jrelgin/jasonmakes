@@ -239,7 +239,7 @@ export default function Navigation() {
         <div className="relative z-50 flex items-start justify-between gap-3">
           <PlateLogo />
 
-          <div className="pointer-events-auto flex items-center gap-1 rounded border border-white/15 bg-slate-950/95 p-1 text-xs font-semibold uppercase text-white shadow-xl backdrop-blur-sm sm:text-sm">
+          <div className="nav-plate pointer-events-auto flex items-center gap-1 rounded p-1 text-xs font-semibold uppercase sm:text-sm">
             <ul className="hidden items-center md:flex">
               {NAVIGATION_ITEMS.map((item) => {
                 const isActive = isNavItemActive(pathname, item);
@@ -247,12 +247,8 @@ export default function Navigation() {
                   <li key={item.href}>
                     <Link
                       href={item.href}
-                      className={cn(
-                        "flex min-h-10 items-center rounded px-3 transition",
-                        isActive
-                          ? "bg-white text-slate-950"
-                          : "text-white/70 hover:bg-white/10 hover:text-white",
-                      )}
+                      data-active={isActive}
+                      className="nav-plate-item flex min-h-10 items-center rounded px-3 transition"
                     >
                       {item.label}
                     </Link>
@@ -271,7 +267,7 @@ export default function Navigation() {
               aria-expanded={menuOpen}
               aria-controls={menuId}
               onClick={() => setMenuOpen((open) => !open)}
-              className="flex min-h-12 cursor-pointer items-center justify-center rounded px-3 text-sm text-white/80 transition hover:bg-white/10 hover:text-white sm:min-h-10 md:hidden"
+              className="nav-plate-item flex min-h-12 cursor-pointer items-center justify-center rounded px-3 text-sm transition sm:min-h-10 md:hidden"
             >
               {menuOpen ? "Close" : "Menu"}
             </button>
