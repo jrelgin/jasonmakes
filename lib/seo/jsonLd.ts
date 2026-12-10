@@ -32,6 +32,7 @@ export function siteJsonLd(input: {
   siteTitle: string;
   siteDescription: string;
   authorName: string;
+  authorTagline?: string;
   sameAs: string[];
 }): Record<string, unknown>[] {
   return [
@@ -47,6 +48,7 @@ export function siteJsonLd(input: {
       "@type": "Person",
       name: input.authorName,
       url: SITE_URL,
+      ...(input.authorTagline ? { jobTitle: input.authorTagline } : {}),
       ...(input.sameAs.length > 0 ? { sameAs: input.sameAs } : {}),
     },
   ];

@@ -3,11 +3,34 @@ import type { Metadata } from "next";
 /** Canonical production origin — used to resolve absolute OG/Twitter URLs. */
 export const SITE_URL = "https://jasonmakes.co";
 
+/** Default meta description, used until one is set in Keystatic. */
+export const SITE_DESCRIPTION =
+  "I'm Jason Elgin, a product leader who still designs and builds. Writing, case studies, and side projects about deciding what's worth making, then making it.";
+
+/** Suffix for the homepage <title>, after the site title. */
+export const SITE_TITLE_TAGLINE = "Product, design & the things I build";
+
+/**
+ * Default 1200×630 social card (scripts/generate-site-icons.ts). Used wherever a
+ * page has no image of its own, so shared links never render as a bare card.
+ */
+export const DEFAULT_SHARE_IMAGE = {
+  url: "/images/site/share-default.png",
+  width: 1200,
+  height: 630,
+  alt: "Jason Makes: I'm Jason Elgin. Product, design & the things I build.",
+};
+
 export const siteMetadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "Jason Makes | Design & Development",
-  description:
-    "Jason Elgin's portfolio featuring articles and case studies about design and development",
+  title: `Jason Makes | ${SITE_TITLE_TAGLINE}`,
+  description: SITE_DESCRIPTION,
+  applicationName: "Jason Makes",
+  authors: [{ name: "Jason Elgin", url: SITE_URL }],
+  creator: "Jason Elgin",
+  publisher: "Jason Elgin",
+  formatDetection: { email: false, address: false, telephone: false },
+  appleWebApp: { title: "Jason Makes", statusBarStyle: "black-translucent" },
 };
 
 export const NAVIGATION_TITLE = "jason | makes";
@@ -36,7 +59,7 @@ export function buildContentMetadata(input: {
           ? { url: image, ...imageDimensions, alt: title }
           : { url: image, alt: title },
       ]
-    : undefined;
+    : [DEFAULT_SHARE_IMAGE];
 
   return {
     title: `${title} | Jason Makes`,
@@ -50,10 +73,10 @@ export function buildContentMetadata(input: {
       images: ogImages,
     },
     twitter: {
-      card: image ? "summary_large_image" : "summary",
+      card: "summary_large_image",
       title,
       description,
-      images: image ? [image] : undefined,
+      images: [image ?? DEFAULT_SHARE_IMAGE.url],
     },
   };
 }
@@ -61,7 +84,7 @@ export function buildContentMetadata(input: {
 /**
  * Lighter metadata builder for listing/index pages (Articles, Case Studies,
  * Hobby Projects, About). Adds a canonical URL and `website`-type OpenGraph/Twitter
- * cards. `title` is the full page title (already suffixed with the site name).
+ * cards, falling back to the default share card when no image is given. `title` is the full page title (already suffixed with the site name).
  */
 export function buildListingMetadata(input: {
   title: string;
@@ -70,7 +93,7 @@ export function buildListingMetadata(input: {
   image?: string;
 }): Metadata {
   const { title, description, path, image } = input;
-  const images = image ? [{ url: image }] : undefined;
+  const images = image ? [{ url: image }] : [DEFAULT_SHARE_IMAGE];
 
   return {
     title,
@@ -84,10 +107,10 @@ export function buildListingMetadata(input: {
       images,
     },
     twitter: {
-      card: image ? "summary_large_image" : "summary",
+      card: "summary_large_image",
       title,
       description,
-      images: image ? [image] : undefined,
+      images: [image ?? DEFAULT_SHARE_IMAGE.url],
     },
   };
 }

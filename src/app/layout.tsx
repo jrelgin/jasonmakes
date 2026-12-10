@@ -1,9 +1,14 @@
 import { Analytics } from "@vercel/analytics/react";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Instrument_Sans } from "next/font/google";
 import localFont from "next/font/local";
 
-import { SITE_URL, siteMetadata } from "#lib/config/site";
+import {
+  DEFAULT_SHARE_IMAGE,
+  SITE_TITLE_TAGLINE,
+  SITE_URL,
+  siteMetadata,
+} from "#lib/config/site";
 import { getSiteSettings } from "#lib/data/settings";
 import { siteJsonLd } from "#lib/seo/jsonLd";
 
@@ -70,7 +75,10 @@ const geistMono = Geist_Mono({
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSiteSettings();
-  const title = `${settings.siteTitle} | Design & Development`;
+  const title = `${settings.siteTitle} | ${SITE_TITLE_TAGLINE}`;
+  const images = settings.shareImage
+    ? [{ url: settings.shareImage, alt: settings.siteTitle }]
+    : [DEFAULT_SHARE_IMAGE];
 
   return {
     ...siteMetadata,
@@ -81,16 +89,29 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     openGraph: {
       type: "website",
+      locale: "en_US",
       siteName: settings.siteTitle,
       url: SITE_URL,
       title,
       description: settings.siteDescription,
-      ...(settings.shareImage
-        ? { images: [{ url: settings.shareImage }] }
-        : {}),
+      images,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description: settings.siteDescription,
+      images: images.map((image) => image.url),
     },
   };
 }
+
+// Browser chrome tint, matched to each theme's sky (src/styles/pages.css).
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#e8eef7" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b1428" },
+  ],
+};
 
 const themeInitScript = `
 (() => {
@@ -120,6 +141,7 @@ export default async function RootLayout({
     siteTitle: settings.siteTitle,
     siteDescription: settings.siteDescription,
     authorName: settings.authorName,
+    authorTagline: settings.authorTagline,
     sameAs: settings.socialLinks.map((link) => link.url),
   });
 
