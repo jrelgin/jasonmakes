@@ -32,7 +32,7 @@ export default function LatestWork({ items }: LatestWorkProps) {
                     src={item.image}
                     alt=""
                     fill
-                    sizes="(max-width: 767px) 1px, (max-width: 1023px) 30vw, 240px"
+                    sizes="(max-width: 767px) 1px, (max-width: 1023px) 30vw, (max-width: 1440px) 240px, 17vw"
                     className="home-latest__image"
                   />
                 ) : (
