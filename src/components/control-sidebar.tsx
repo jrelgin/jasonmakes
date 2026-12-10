@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
+import { createPortal } from "react-dom";
 
 import type { ThemeKey } from "@/components/theme-switcher";
 import { ThemeSwitcher } from "@/components/theme-switcher";
@@ -19,6 +20,64 @@ interface ControlSidebarProps {
 }
 
 const PANEL_WIDTH = 260;
+
+// The creature's glitch is six effects layered together, all scaled by one
+// overall strength that idles and periodically surges. Grouped here by what
+// each effect does to the pixels under the creature.
+const GLITCH_GROUPS: {
+  title: string;
+  sliders: {
+    key: keyof GlitchParams;
+    label: string;
+    min: number;
+    max: number;
+    step: number;
+  }[];
+}[] = [
+  {
+    title: "Overall strength (scales everything below)",
+    sliders: [
+      { key: "burstBase", label: "Idle level", min: 0, max: 1.5, step: 0.01 },
+      {
+        key: "burstPeak",
+        label: "Surge level",
+        min: 0.5,
+        max: 2.5,
+        step: 0.01,
+      },
+      // Higher = the surge trigger is harder to reach, so surges are rarer.
+      {
+        key: "burstThreshold",
+        label: "Surge rarity",
+        min: 0,
+        max: 0.8,
+        step: 0.01,
+      },
+    ],
+  },
+  {
+    title: "Moves pixels",
+    sliders: [
+      { key: "displacement", label: "Row slide", min: 0, max: 200, step: 1 },
+      {
+        key: "chromaticOffset",
+        label: "Color split",
+        min: 0,
+        max: 80,
+        step: 1,
+      },
+      { key: "blockCount", label: "Blocks", min: 0, max: 40, step: 1 },
+    ],
+  },
+  {
+    title: "Recolors pixels",
+    sliders: [
+      { key: "scanLines", label: "Scan lines", min: 0, max: 1, step: 0.01 },
+      { key: "alienColors", label: "Neon specks", min: 0, max: 1, step: 0.01 },
+      { key: "edgeFringe", label: "Edge flicker", min: 0, max: 1, step: 0.01 },
+    ],
+  },
+];
 
 const panelBg = "rgba(13, 21, 32, 0.88)";
 const sectionLabel: CSSProperties = {
@@ -38,11 +97,20 @@ const sliderRowStyle: CSSProperties = {
 const sliderLabelStyle: CSSProperties = {
   fontSize: 11,
   color: "rgba(255, 255, 255, 0.45)",
-  width: 54,
+  width: 72,
   flexShrink: 0,
+};
+const sliderValueStyle: CSSProperties = {
+  fontSize: 10,
+  fontVariantNumeric: "tabular-nums",
+  color: "rgba(255, 255, 255, 0.4)",
+  width: 26,
+  flexShrink: 0,
+  textAlign: "right",
 };
 const sliderStyle: CSSProperties = {
   flex: 1,
+  minWidth: 0,
   height: 28,
   accentColor: "rgba(255, 255, 255, 0.5)",
   cursor: "pointer",
@@ -91,6 +159,7 @@ function EffectSlider({
         onChange={(e) => onChange(parseFloat(e.target.value))}
         style={sliderStyle}
       />
+      <span style={sliderValueStyle}>{value}</span>
     </div>
   );
 }
@@ -132,6 +201,10 @@ export function ControlSidebar({
 }: ControlSidebarProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  // Rendered into <body>: the seascape container is its own stacking context,
+  // so from inside it no z-index can lift the panel above the site nav.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   function updateAnimation<K extends keyof SunAnimationParams>(
     key: K,
@@ -172,14 +245,17 @@ export function ControlSidebar({
     });
   }
 
-  return (
+  if (!mounted) return null;
+
+  return createPortal(
     <div
       style={{
         position: "fixed",
         top: 0,
         right: 0,
         height: "100vh",
-        zIndex: 50,
+        // Above the site nav (z-50) and the open daily-profile card (z-70).
+        zIndex: 80,
         display: "flex",
         pointerEvents: "none",
         transition: "transform 0.3s ease-in-out",
@@ -293,121 +369,34 @@ export function ControlSidebar({
           <>
             <div style={dividerStyle} />
 
-            {/* Glitch Effects section (twilight mode only) */}
+            {/* Creature glitch section (twilight mode only) */}
             <div>
-              <div style={sectionLabel}>Glitch Effects</div>
+              <div style={sectionLabel}>Creature glitch</div>
 
-              <div style={{ marginBottom: 10 }}>
-                <span
-                  style={{
-                    ...effectLabelStyle,
-                    fontSize: 10,
-                    color: "rgba(255,255,255,0.35)",
-                  }}
-                >
-                  Burst Rhythm
-                </span>
-                <EffectSlider
-                  label="Calm"
-                  value={glitchParams.burstBase}
-                  min={0}
-                  max={0.8}
-                  step={0.01}
-                  onChange={(v) => updateGlitch("burstBase", v)}
-                />
-                <EffectSlider
-                  label="Freq"
-                  value={glitchParams.burstThreshold}
-                  min={0}
-                  max={0.8}
-                  step={0.01}
-                  onChange={(v) => updateGlitch("burstThreshold", v)}
-                />
-              </div>
-
-              <div style={{ marginBottom: 10 }}>
-                <span
-                  style={{
-                    ...effectLabelStyle,
-                    fontSize: 10,
-                    color: "rgba(255,255,255,0.35)",
-                  }}
-                >
-                  Distortion
-                </span>
-                <EffectSlider
-                  label="Displace"
-                  value={glitchParams.displacement}
-                  min={0}
-                  max={200}
-                  step={1}
-                  onChange={(v) => updateGlitch("displacement", v)}
-                />
-                <EffectSlider
-                  label="Chroma"
-                  value={glitchParams.chromaticOffset}
-                  min={0}
-                  max={80}
-                  step={1}
-                  onChange={(v) => updateGlitch("chromaticOffset", v)}
-                />
-                <EffectSlider
-                  label="Scan"
-                  value={glitchParams.scanLines}
-                  min={0}
-                  max={1}
-                  step={0.01}
-                  onChange={(v) => updateGlitch("scanLines", v)}
-                />
-              </div>
-
-              <div style={{ marginBottom: 10 }}>
-                <span
-                  style={{
-                    ...effectLabelStyle,
-                    fontSize: 10,
-                    color: "rgba(255,255,255,0.35)",
-                  }}
-                >
-                  Corruption
-                </span>
-                <EffectSlider
-                  label="Blocks"
-                  value={glitchParams.blockCount}
-                  min={0}
-                  max={40}
-                  step={1}
-                  onChange={(v) => updateGlitch("blockCount", v)}
-                />
-                <EffectSlider
-                  label="Colors"
-                  value={glitchParams.alienColors}
-                  min={0}
-                  max={1}
-                  step={0.01}
-                  onChange={(v) => updateGlitch("alienColors", v)}
-                />
-              </div>
-
-              <div style={{ marginBottom: 10 }}>
-                <span
-                  style={{
-                    ...effectLabelStyle,
-                    fontSize: 10,
-                    color: "rgba(255,255,255,0.35)",
-                  }}
-                >
-                  Atmosphere
-                </span>
-                <EffectSlider
-                  label="Fringe"
-                  value={glitchParams.edgeFringe}
-                  min={0}
-                  max={1}
-                  step={0.01}
-                  onChange={(v) => updateGlitch("edgeFringe", v)}
-                />
-              </div>
+              {GLITCH_GROUPS.map((group) => (
+                <div key={group.title} style={{ marginBottom: 10 }}>
+                  <span
+                    style={{
+                      ...effectLabelStyle,
+                      fontSize: 10,
+                      color: "rgba(255,255,255,0.35)",
+                    }}
+                  >
+                    {group.title}
+                  </span>
+                  {group.sliders.map((slider) => (
+                    <EffectSlider
+                      key={slider.key}
+                      label={slider.label}
+                      value={glitchParams[slider.key]}
+                      min={slider.min}
+                      max={slider.max}
+                      step={slider.step}
+                      onChange={(v) => updateGlitch(slider.key, v)}
+                    />
+                  ))}
+                </div>
+              ))}
             </div>
           </>
         )}
@@ -597,6 +586,7 @@ export function ControlSidebar({
           </pre>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

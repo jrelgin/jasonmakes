@@ -1,4 +1,5 @@
 import { getCanvas2DContext } from "./canvas";
+import { loopAngularFrequency, loopDistance } from "./loop";
 import { createOffscreenCanvas } from "./offscreen";
 import {
   Dimensions,
@@ -10,6 +11,18 @@ import {
 type Noise2D = (x: number, y: number) => number;
 const ROW_COUNT = 12;
 const DRIFT_SPEED = 0.012;
+
+/** Unsigned lateral drift of a wave row, in px. */
+function rowDrift(
+  time: number,
+  width: number,
+  depthT: number,
+  waveWidth: number,
+  loopDuration: number | undefined,
+): number {
+  const speed = DRIFT_SPEED * width * (0.3 + depthT * 0.7);
+  return loopDistance(time, speed, waveWidth, loopDuration);
+}
 
 /** Callback that fires between wave rows. Receives the row index just completed and its animated Y position. */
 export type InterRowCallback = (
@@ -229,6 +242,7 @@ function drawCachedSeigaihaPattern(
   time: number,
   cache: SeaPatternCache,
   interRowCallback?: InterRowCallback,
+  loopDuration?: number,
 ) {
   const { width, height } = dimensions;
 
@@ -236,10 +250,14 @@ function drawCachedSeigaihaPattern(
     const row = cache.rows[rowIndex];
     const driftDirection = rowIndex % 2 === 0 ? 1 : -1;
     const drift =
-      driftDirection * time * DRIFT_SPEED * width * (0.3 + row.depthT * 0.7);
+      driftDirection *
+      rowDrift(time, width, row.depthT, row.waveWidth, loopDuration);
 
     const breatheAmt = 5 + row.depthT * 18;
-    const breatheOffset = Math.sin(time * 0.5 + rowIndex * 0.6) * breatheAmt;
+    const breatheOffset =
+      Math.sin(
+        time * loopAngularFrequency(0.5, loopDuration) + rowIndex * 0.6,
+      ) * breatheAmt;
     const animY = row.baseY + breatheOffset;
 
     if (animY - row.radius > height + row.radius) continue;
@@ -285,6 +303,7 @@ function drawSeigaihaPattern(
   palette: Palette,
   waveScale = 1,
   interRowCallback?: InterRowCallback,
+  loopDuration?: number,
 ) {
   const { width, height } = dimensions;
   const seaHeight = height - horizonBaseY;
@@ -320,17 +339,20 @@ function drawSeigaihaPattern(
 
     // Lateral drift animation: alternating rows move in opposite directions
     const driftDirection = rowIndex % 2 === 0 ? 1 : -1;
+    const waveWidth = radius * 2;
     const drift =
-      driftDirection * time * DRIFT_SPEED * width * (0.3 + depthT * 0.7);
+      driftDirection * rowDrift(time, width, depthT, waveWidth, loopDuration);
 
     // Vertical breathing animation
     const breatheAmt = 5 + depthT * 18;
-    const breatheOffset = Math.sin(time * 0.5 + rowIndex * 0.6) * breatheAmt;
+    const breatheOffset =
+      Math.sin(
+        time * loopAngularFrequency(0.5, loopDuration) + rowIndex * 0.6,
+      ) * breatheAmt;
     const animY = y + breatheOffset;
 
     // Brickwork offset (every other row shifted by half a wave width)
     const isOffsetRow = rowIndex % 2 === 1;
-    const waveWidth = radius * 2;
     const baseOffset = isOffsetRow ? radius : 0;
 
     // Calculate start position for tiling across width
@@ -383,6 +405,7 @@ export function renderSea(
   waveScale = 1,
   interRowCallback?: InterRowCallback,
   cache?: SeaPatternCache | null,
+  loopDuration?: number,
 ) {
   const { width, height } = dimensions;
 
@@ -390,7 +413,14 @@ export function renderSea(
 
   if (cache) {
     ctx.drawImage(cache.baseCanvas, 0, 0, width, height);
-    drawCachedSeigaihaPattern(ctx, dimensions, time, cache, interRowCallback);
+    drawCachedSeigaihaPattern(
+      ctx,
+      dimensions,
+      time,
+      cache,
+      interRowCallback,
+      loopDuration,
+    );
     ctx.restore();
     return;
   }
@@ -415,6 +445,7 @@ export function renderSea(
     palette,
     waveScale,
     interRowCallback,
+    loopDuration,
   );
 
   ctx.restore();

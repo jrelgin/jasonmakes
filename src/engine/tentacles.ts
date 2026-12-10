@@ -14,7 +14,10 @@
  * by GlitchParams on the state object, exposed via the control sidebar.
  */
 
+import { createNoise3D } from "simplex-noise";
 import { getCanvas2DContext } from "./canvas";
+import { loopAngularFrequency, loopTime } from "./loop";
+import { createSeededRandom } from "./noise";
 import {
   GlitchParams,
   TentacleGlitchState,
@@ -150,13 +153,56 @@ export function createGlitchState(
 // Temporal burst system
 // ---------------------------------------------------------------------------
 
-function computeBurstIntensity(
+// Loop mode needs noise that repeats exactly every `loop` seconds. Sampling
+// along a straight line never repeats, so instead walk a circle whose
+// circumference equals the distance the straight line would have covered:
+// same rate of change, but it returns to its start.
+function timeNoise(
+  noise2D: Noise2D,
+  channel: number,
+  rate: number,
+  time: number,
+  loop: number | undefined,
+): number {
+  if (!loop) return noise2D(channel, time * rate);
+  const radius = (rate * loop) / (Math.PI * 2);
+  const angle = (time / loop) * Math.PI * 2;
+  return noise2D(
+    channel + radius * Math.cos(angle),
+    channel * 7 + radius * Math.sin(angle),
+  );
+}
+
+let loopNoise3D: ReturnType<typeof createNoise3D> | null = null;
+
+/** Per-row noise: (row, time). Looping needs a third dimension for the circle. */
+function rowTimeNoise(
+  noise2D: Noise2D,
+  row: number,
+  rate: number,
+  time: number,
+  loop: number | undefined,
+): number {
+  if (!loop) return noise2D(row, time * rate);
+  if (!loopNoise3D) loopNoise3D = createNoise3D(createSeededRandom(7331));
+  const radius = (rate * loop) / (Math.PI * 2);
+  const angle = (time / loop) * Math.PI * 2;
+  return loopNoise3D(
+    row,
+    radius * Math.cos(angle) + rate * 10,
+    radius * Math.sin(angle),
+  );
+}
+
+export function computeBurstIntensity(
   time: number,
   noise2D: Noise2D,
   p: GlitchParams,
+  loop?: number,
 ): number {
-  const n1 = noise2D(42.0, time * 0.3);
-  const n2 = noise2D(99.0, time * 1.5);
+  const n1 = timeNoise(noise2D, 42.0, 0.3, time, loop);
+  const n2 = timeNoise(noise2D, 99.0, 1.5, time, loop);
+  const peak = Math.max(p.burstPeak, p.burstBase);
 
   if (n1 < p.burstThreshold) return p.burstBase;
 
@@ -166,62 +212,95 @@ function computeBurstIntensity(
   );
   const flicker = 0.7 + 0.3 * Math.abs(n2);
   return (
-    p.burstBase + (1 - p.burstBase) * burstStrength * burstStrength * flicker
+    p.burstBase + (peak - p.burstBase) * burstStrength * burstStrength * flicker
   );
 }
 
 // ---------------------------------------------------------------------------
-// Mask lookup helpers (with offset into wider read buffer)
+// Device-pixel mask
 // ---------------------------------------------------------------------------
 
-function maskAt(
-  mask: Uint8Array,
-  mw: number,
-  mh: number,
-  px: number,
-  py: number,
-  dpr: number,
-  offX: number,
-  offY: number,
-): number {
-  const lx = Math.floor((px - offX) / dpr);
-  const ly = Math.floor((py - offY) / dpr);
-  if (lx < 0 || lx >= mw || ly < 0 || ly >= mh) return 0;
-  return mask[ly * mw + lx] / 255;
+/**
+ * The silhouette mask is stored at logical resolution, but every effect works
+ * on device pixels. Rather than map each pixel back to the mask in every pass
+ * (a divide and a floor, six passes a frame), the mask is expanded to device
+ * pixels once, along with the span of each row the creature actually covers,
+ * so the passes only visit pixels that can be affected.
+ *
+ * Coordinates here are relative to the mask's top-left device pixel.
+ */
+interface PhysMask {
+  dpr: number;
+  w: number;
+  h: number;
+  data: Uint8Array;
+  /** First / last covered column per row; rowMin is -1 for an empty row. */
+  rowMin: Int32Array;
+  rowMax: Int32Array;
+  /** Strongest mask value anywhere on the row. */
+  rowPeak: Uint8Array;
 }
 
-function maskByteAt(
-  mask: Uint8Array,
-  mw: number,
-  mh: number,
-  px: number,
-  py: number,
-  dpr: number,
-  offX: number,
-  offY: number,
-): number {
-  const lx = Math.floor((px - offX) / dpr);
-  const ly = Math.floor((py - offY) / dpr);
-  if (lx < 0 || lx >= mw || ly < 0 || ly >= mh) return 0;
-  return mask[ly * mw + lx];
-}
+const physMaskCache = new WeakMap<Uint8Array, PhysMask>();
 
-function maxMaskOnRow(
+function getPhysMask(
   mask: Uint8Array,
   mw: number,
   mh: number,
-  py: number,
   dpr: number,
-  offY: number,
-): number {
-  const ly = Math.floor((py - offY) / dpr);
-  if (ly < 0 || ly >= mh) return 0;
-  let max = 0;
-  for (let mx = 0; mx < mw; mx++) {
-    const v = mask[ly * mw + mx];
-    if (v > max) max = v;
+): PhysMask {
+  const cached = physMaskCache.get(mask);
+  if (cached && cached.dpr === dpr) return cached;
+
+  const w = Math.ceil(mw * dpr);
+  const h = Math.ceil(mh * dpr);
+  const data = new Uint8Array(w * h);
+  const rowMin = new Int32Array(h).fill(-1);
+  const rowMax = new Int32Array(h).fill(-1);
+  const rowPeak = new Uint8Array(h);
+
+  const colToLogical = new Int32Array(w);
+  for (let x = 0; x < w; x++) colToLogical[x] = Math.floor(x / dpr);
+
+  for (let y = 0; y < h; y++) {
+    const ly = Math.floor(y / dpr);
+    if (ly >= mh) continue;
+    const src = ly * mw;
+    const dst = y * w;
+    let peak = 0;
+    for (let mx = 0; mx < mw; mx++) {
+      const v = mask[src + mx];
+      if (v > peak) peak = v;
+    }
+    rowPeak[y] = peak;
+    for (let x = 0; x < w; x++) {
+      const lx = colToLogical[x];
+      if (lx >= mw) break;
+      const v = mask[src + lx];
+      if (v === 0) continue;
+      data[dst + x] = v;
+      if (rowMin[y] < 0) rowMin[y] = x;
+      rowMax[y] = x;
+    }
   }
-  return max;
+
+  const built = { dpr, w, h, data, rowMin, rowMax, rowPeak };
+  physMaskCache.set(mask, built);
+  return built;
+}
+
+/** Mask value (0-255) at a read-buffer pixel; 0 outside the mask. */
+function maskByteAt(
+  pm: PhysMask,
+  px: number,
+  py: number,
+  offX: number,
+  offY: number,
+): number {
+  const rx = px - offX;
+  const ry = py - offY;
+  if (rx < 0 || rx >= pm.w || ry < 0 || ry >= pm.h) return 0;
+  return pm.data[ry * pm.w + rx];
 }
 
 // ---------------------------------------------------------------------------
@@ -229,6 +308,11 @@ function maxMaskOnRow(
 // ---------------------------------------------------------------------------
 
 const BLOCK_UPDATE_INTERVAL = 0.25;
+
+/** The glitch advances in steps at this rate, independent of how often the
+ *  scene is drawn, so the waves can run smoothly while the creature keeps its
+ *  choppier, stop-motion feel. */
+export const GLITCH_FPS = 20;
 
 function hashInt(input: number): number {
   let value = input ^ 61 ^ (input >>> 16);
@@ -246,17 +330,21 @@ const ALIEN_COLORS: [number, number, number][] = [
   [255, 0, 255], // magenta
 ];
 
-// Reusable scratch buffer for passes that need a snapshot of the read region
-// before mutating it (channel separation, block corruption). Grown on demand
-// and reused across frames to avoid per-frame allocation / GC churn.
+// Reusable scratch buffers for passes that need the pixels as they were before
+// the pass started mutating them. Grown on demand and reused across frames to
+// avoid per-frame allocation / GC churn.
 let scratchBuf: Uint8ClampedArray = new Uint8ClampedArray(0);
+let rowScratch: Uint8ClampedArray = new Uint8ClampedArray(0);
+
+function getScratch(length: number): Uint8ClampedArray {
+  if (scratchBuf.length < length) scratchBuf = new Uint8ClampedArray(length);
+  return scratchBuf;
+}
 
 function snapshot(data: Uint8ClampedArray): Uint8ClampedArray {
-  if (scratchBuf.length < data.length) {
-    scratchBuf = new Uint8ClampedArray(data.length);
-  }
-  scratchBuf.set(data);
-  return scratchBuf;
+  const copy = getScratch(data.length);
+  copy.set(data);
+  return copy;
 }
 
 // ---------------------------------------------------------------------------
@@ -267,9 +355,7 @@ function applyHorizontalDisplacement(
   data: Uint8ClampedArray,
   w: number,
   h: number,
-  mask: Uint8Array,
-  mw: number,
-  mh: number,
+  pm: PhysMask,
   dpr: number,
   offX: number,
   offY: number,
@@ -277,28 +363,47 @@ function applyHorizontalDisplacement(
   noise2D: Noise2D,
   burst: number,
   maxShift: number,
+  loop: number | undefined,
 ) {
   const MAX_SHIFT = Math.round(maxShift * dpr * burst);
   if (MAX_SHIFT === 0) return;
-  const rowBuf = new Uint8ClampedArray(w * 4);
+  if (rowScratch.length < w * 4) rowScratch = new Uint8ClampedArray(w * 4);
+  const rowBuf = rowScratch;
+  const mask = pm.data;
 
   for (let y = 0; y < h; y++) {
-    const rowMax = maxMaskOnRow(mask, mw, mh, y, dpr, offY);
+    const ry = y - offY;
+    if (ry < 0 || ry >= pm.h) continue;
+    const rowMax = pm.rowPeak[ry];
     if (rowMax < 10) continue;
 
     const intensity = rowMax / 255;
     const logicalY = y / dpr;
-    const noiseVal = noise2D(logicalY * 0.04, time * 1.8);
+    const noiseVal = rowTimeNoise(noise2D, logicalY * 0.04, 1.8, time, loop);
     const localBurst =
-      Math.abs(noise2D(logicalY * 0.15, time * 3.5)) > 0.6 ? 3.0 : 1.0;
+      Math.abs(rowTimeNoise(noise2D, logicalY * 0.15, 3.5, time, loop)) > 0.6
+        ? 3.0
+        : 1.0;
     const shift = Math.round(noiseVal * MAX_SHIFT * intensity * localBurst);
     if (shift === 0) continue;
 
-    const rowStart = y * w * 4;
-    rowBuf.set(data.subarray(rowStart, rowStart + w * 4));
+    const xs = Math.max(0, pm.rowMin[ry] + offX);
+    const xe = Math.min(w - 1, pm.rowMax[ry] + offX);
+    if (xe < xs) continue;
 
-    for (let x = 0; x < w; x++) {
-      const mv = maskAt(mask, mw, mh, x, y, dpr, offX, offY);
+    // Only the stretch of the row the shifted pixels can come from.
+    const reach = Math.abs(shift);
+    const copyFrom = Math.max(0, xs - reach);
+    const copyTo = Math.min(w - 1, xe + reach);
+    const rowStart = y * w * 4;
+    rowBuf.set(
+      data.subarray(rowStart + copyFrom * 4, rowStart + (copyTo + 1) * 4),
+      copyFrom * 4,
+    );
+
+    const maskBase = ry * pm.w - offX;
+    for (let x = xs; x <= xe; x++) {
+      const mv = mask[maskBase + x] / 255;
       if (mv < 0.04) continue;
 
       const sx = x - Math.round(shift * mv);
@@ -321,35 +426,51 @@ function applyChannelSeparation(
   data: Uint8ClampedArray,
   w: number,
   h: number,
-  mask: Uint8Array,
-  mw: number,
-  mh: number,
+  pm: PhysMask,
   dpr: number,
   offX: number,
   offY: number,
   time: number,
   burst: number,
   maxOffset: number,
+  loop: number | undefined,
 ) {
   const MAX_OFFSET = Math.round(maxOffset * dpr * burst);
   if (MAX_OFFSET === 0) return;
-  const pulse = 0.6 + 0.4 * Math.sin(time * 2.2);
+  const pulse = 0.6 + 0.4 * Math.sin(time * loopAngularFrequency(2.2, loop));
   const rOff = Math.round(-MAX_OFFSET * pulse);
   const bOff = Math.round(MAX_OFFSET * pulse);
 
-  const copy = snapshot(data);
+  const copy = getScratch(data.length);
+  const mask = pm.data;
 
   for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const mv = maskAt(mask, mw, mh, x, y, dpr, offX, offY);
+    const ry = y - offY;
+    if (ry < 0 || ry >= pm.h || pm.rowMin[ry] < 0) continue;
+    const xs = Math.max(0, pm.rowMin[ry] + offX);
+    const xe = Math.min(w - 1, pm.rowMax[ry] + offX);
+    if (xe < xs) continue;
+
+    // Snapshot just the stretch of this row the offsets can reach.
+    const rowStart = y * w * 4;
+    const copyFrom = Math.max(0, xs - MAX_OFFSET);
+    const copyTo = Math.min(w - 1, xe + MAX_OFFSET);
+    copy.set(
+      data.subarray(rowStart + copyFrom * 4, rowStart + (copyTo + 1) * 4),
+      rowStart + copyFrom * 4,
+    );
+
+    const maskBase = ry * pm.w - offX;
+    for (let x = xs; x <= xe; x++) {
+      const mv = mask[maskBase + x] / 255;
       if (mv < 0.08) continue;
 
-      const di = (y * w + x) * 4;
+      const di = rowStart + x * 4;
       const rx = Math.max(0, Math.min(w - 1, x + Math.round(rOff * mv)));
-      data[di] = copy[(y * w + rx) * 4];
+      data[di] = copy[rowStart + rx * 4];
 
       const bx = Math.max(0, Math.min(w - 1, x + Math.round(bOff * mv)));
-      data[di + 2] = copy[(y * w + bx) * 4 + 2];
+      data[di + 2] = copy[rowStart + bx * 4 + 2];
     }
   }
 }
@@ -362,10 +483,7 @@ function applyAlienColors(
   data: Uint8ClampedArray,
   w: number,
   h: number,
-  mask: Uint8Array,
-  mw: number,
-  mh: number,
-  dpr: number,
+  pm: PhysMask,
   offX: number,
   offY: number,
   time: number,
@@ -378,10 +496,17 @@ function applyAlienColors(
     (0.03 + 0.17 * Math.max(0, (burst - 0.3) / 0.7)) * scale;
   const minMask = burst > 0.6 ? 0.15 : 0.3;
   const quantizedTime = Math.floor(time * 4);
+  const mask = pm.data;
 
   for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const mv = maskAt(mask, mw, mh, x, y, dpr, offX, offY);
+    const ry = y - offY;
+    if (ry < 0 || ry >= pm.h || pm.rowMin[ry] < 0) continue;
+    const xs = Math.max(0, pm.rowMin[ry] + offX);
+    const xe = Math.min(w - 1, pm.rowMax[ry] + offX);
+    const maskBase = ry * pm.w - offX;
+
+    for (let x = xs; x <= xe; x++) {
+      const mv = mask[maskBase + x] / 255;
       if (mv < minMask) continue;
 
       const hash = hashInt(x * 17 + y * 1013 + quantizedTime * 7919);
@@ -389,7 +514,7 @@ function applyAlienColors(
 
       const colorIdx = hash % ALIEN_COLORS.length;
       const [cr, cg, cb] = ALIEN_COLORS[colorIdx];
-      const blend = mv * (0.5 + 0.5 * burst);
+      const blend = Math.min(1, mv * (0.5 + 0.5 * burst));
 
       const di = (y * w + x) * 4;
       data[di] = Math.round(data[di] * (1 - blend) + cr * blend);
@@ -407,9 +532,7 @@ function applyScanLines(
   data: Uint8ClampedArray,
   w: number,
   h: number,
-  mask: Uint8Array,
-  mw: number,
-  mh: number,
+  pm: PhysMask,
   dpr: number,
   offX: number,
   offY: number,
@@ -422,6 +545,7 @@ function applyScanLines(
   const drift = Math.floor(time * 40) % SCAN_PERIOD;
   const darkFactor = intensity * burst;
   const brightFactor = intensity * 0.54 * burst;
+  const mask = pm.data;
 
   for (let y = 0; y < h; y++) {
     const scanPhase = (y + drift) % SCAN_PERIOD;
@@ -429,8 +553,14 @@ function applyScanLines(
     const isBright = scanPhase === 1;
     if (!isDark && !isBright) continue;
 
-    for (let x = 0; x < w; x++) {
-      const mv = maskAt(mask, mw, mh, x, y, dpr, offX, offY);
+    const ry = y - offY;
+    if (ry < 0 || ry >= pm.h || pm.rowMin[ry] < 0) continue;
+    const xs = Math.max(0, pm.rowMin[ry] + offX);
+    const xe = Math.min(w - 1, pm.rowMax[ry] + offX);
+    const maskBase = ry * pm.w - offX;
+
+    for (let x = xs; x <= xe; x++) {
+      const mv = mask[maskBase + x] / 255;
       if (mv < 0.05) continue;
 
       const di = (y * w + x) * 4;
@@ -450,9 +580,7 @@ function applyBlockCorruption(
   data: Uint8ClampedArray,
   w: number,
   h: number,
-  mask: Uint8Array,
-  mw: number,
-  mh: number,
+  pm: PhysMask,
   dpr: number,
   offX: number,
   offY: number,
@@ -462,7 +590,9 @@ function applyBlockCorruption(
 ) {
   const BLOCK_COUNT = Math.round(maxBlocks * burst);
   if (BLOCK_COUNT === 0) return;
-  const copy = snapshot(data);
+  // Taken lazily: most frames have blocks, but not every block lands on the
+  // creature, and the full-buffer copy is the expensive part.
+  let copy: Uint8ClampedArray | null = null;
 
   for (let i = 0; i < BLOCK_COUNT; i++) {
     const seed = blockSeed * 31 + i * 7919;
@@ -476,17 +606,9 @@ function applyBlockCorruption(
     const bx = h2 % Math.max(1, w - bw);
     const by = h3 % Math.max(1, h - bh);
 
-    const centerMv = maskByteAt(
-      mask,
-      mw,
-      mh,
-      bx + (bw >> 1),
-      by + (bh >> 1),
-      dpr,
-      offX,
-      offY,
-    );
+    const centerMv = maskByteAt(pm, bx + (bw >> 1), by + (bh >> 1), offX, offY);
     if (centerMv < 30) continue;
+    if (!copy) copy = snapshot(data);
 
     const effect = h0 % 3;
     const displaceX = Math.round(((h1 % 60) - 30) * dpr);
@@ -496,7 +618,7 @@ function applyBlockCorruption(
       for (let dx = 0; dx < bw && bx + dx < w; dx++) {
         const px = bx + dx;
         const py = by + dy;
-        const mv = maskAt(mask, mw, mh, px, py, dpr, offX, offY);
+        const mv = maskByteAt(pm, px, py, offX, offY) / 255;
         if (mv < 0.1) continue;
 
         const di = (py * w + px) * 4;
@@ -541,10 +663,7 @@ function applyEdgeFringe(
   data: Uint8ClampedArray,
   w: number,
   h: number,
-  mask: Uint8Array,
-  mw: number,
-  mh: number,
-  dpr: number,
+  pm: PhysMask,
   offX: number,
   offY: number,
   time: number,
@@ -552,24 +671,32 @@ function applyEdgeFringe(
   intensity: number,
 ) {
   if (intensity <= 0) return;
+  const step = Math.floor(time * GLITCH_FPS);
   const EDGE_LO = 10;
   const EDGE_HI = 95;
   const darken = Math.round(100 * burst * intensity * 2);
+  const mask = pm.data;
 
   for (let y = 1; y < h - 1; y++) {
-    for (let x = 1; x < w - 1; x++) {
-      const v = maskByteAt(mask, mw, mh, x, y, dpr, offX, offY);
+    const ry = y - offY;
+    if (ry < 0 || ry >= pm.h || pm.rowMin[ry] < 0) continue;
+    const xs = Math.max(1, pm.rowMin[ry] + offX);
+    const xe = Math.min(w - 2, pm.rowMax[ry] + offX);
+    const maskBase = ry * pm.w - offX;
+
+    for (let x = xs; x <= xe; x++) {
+      const v = mask[maskBase + x];
       if (v < EDGE_LO || v > EDGE_HI) continue;
 
-      const vl = maskByteAt(mask, mw, mh, x - 1, y, dpr, offX, offY);
-      const vr = maskByteAt(mask, mw, mh, x + 1, y, dpr, offX, offY);
-      const vu = maskByteAt(mask, mw, mh, x, y - 1, dpr, offX, offY);
-      const vd = maskByteAt(mask, mw, mh, x, y + 1, dpr, offX, offY);
+      const vl = maskByteAt(pm, x - 1, y, offX, offY);
+      const vr = maskByteAt(pm, x + 1, y, offX, offY);
+      const vu = maskByteAt(pm, x, y - 1, offX, offY);
+      const vd = maskByteAt(pm, x, y + 1, offX, offY);
       const gradient = Math.abs(vr - vl) + Math.abs(vd - vu);
       if (gradient < 12) continue;
 
       const di = (y * w + x) * 4;
-      const flicker = (x + y + Math.floor(time * 60)) % 3 === 0 ? 1 : 0;
+      const flicker = (x + y + step) % 3 === 0 ? 1 : 0;
       if (flicker) {
         const boost = 180 + ((x * 7 + y * 13) % 75);
         data[di] = Math.min(255, boost);
@@ -591,10 +718,17 @@ function applyEdgeFringe(
 export function renderGlitchTentacles(
   ctx: CanvasRenderingContext2D,
   state: TentacleGlitchState,
-  time: number,
+  rawTime: number,
   noise2D: Noise2D,
+  loop?: number,
 ): void {
   const { mask, maskWidth, maskHeight, x, y, params: p } = state;
+  // In loop mode all the stepped counters below (floor(time * n)) wrap cleanly
+  // as long as the loop is a whole number of seconds divisible by 3, 4, 5 and 6
+  // (the possible scan-line periods), e.g. 12s.
+  // The small offset keeps the floor() counters off exact step boundaries.
+  const time =
+    Math.floor(loopTime(rawTime, loop) * GLITCH_FPS + 1e-6) / GLITCH_FPS + 1e-4;
   const dpr = ctx.getTransform().a || 1;
   const physCanvasW = ctx.canvas.width;
   const physCanvasH = ctx.canvas.height;
@@ -605,7 +739,7 @@ export function renderGlitchTentacles(
   const maskPh = Math.min(Math.round(maskHeight * dpr), physCanvasH - maskPy);
   if (maskPw <= 0 || maskPh <= 0) return;
 
-  const burst = computeBurstIntensity(time, noise2D, p);
+  const burst = computeBurstIntensity(time, noise2D, p, loop);
 
   // The read region is the creature's bounding box plus a margin for the
   // displacement passes. No full-width or sky-extension reads — the glitch
@@ -625,11 +759,14 @@ export function renderGlitchTentacles(
   const offX = maskPx - readX;
   const offY = 0;
 
-  if (time - state.lastBlockUpdate > BLOCK_UPDATE_INTERVAL) {
+  if (loop) {
+    state.blockSeed = Math.floor(time * 4);
+  } else if (time - state.lastBlockUpdate > BLOCK_UPDATE_INTERVAL) {
     state.blockSeed = Math.floor(time * 4);
     state.lastBlockUpdate = time;
   }
 
+  const pm = getPhysMask(mask, maskWidth, maskHeight, dpr);
   const imageData = ctx.getImageData(readX, readY, readW, readH);
   const data = imageData.data;
 
@@ -637,9 +774,7 @@ export function renderGlitchTentacles(
     data,
     readW,
     readH,
-    mask,
-    maskWidth,
-    maskHeight,
+    pm,
     dpr,
     offX,
     offY,
@@ -647,29 +782,26 @@ export function renderGlitchTentacles(
     noise2D,
     burst,
     p.displacement,
+    loop,
   );
   applyChannelSeparation(
     data,
     readW,
     readH,
-    mask,
-    maskWidth,
-    maskHeight,
+    pm,
     dpr,
     offX,
     offY,
     time,
     burst,
     p.chromaticOffset,
+    loop,
   );
   applyAlienColors(
     data,
     readW,
     readH,
-    mask,
-    maskWidth,
-    maskHeight,
-    dpr,
+    pm,
     offX,
     offY,
     time,
@@ -680,9 +812,7 @@ export function renderGlitchTentacles(
     data,
     readW,
     readH,
-    mask,
-    maskWidth,
-    maskHeight,
+    pm,
     dpr,
     offX,
     offY,
@@ -694,9 +824,7 @@ export function renderGlitchTentacles(
     data,
     readW,
     readH,
-    mask,
-    maskWidth,
-    maskHeight,
+    pm,
     dpr,
     offX,
     offY,
@@ -708,10 +836,7 @@ export function renderGlitchTentacles(
     data,
     readW,
     readH,
-    mask,
-    maskWidth,
-    maskHeight,
-    dpr,
+    pm,
     offX,
     offY,
     time,

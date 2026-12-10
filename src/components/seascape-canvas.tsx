@@ -8,7 +8,11 @@ import { HOKUSAI, TWILIGHT } from "@/engine/palette";
 import { renderScene } from "@/engine/renderer";
 import { createScene, resizeScene, updateScene } from "@/engine/scene";
 import { createSeaPatternCache } from "@/engine/sea";
-import { createGlitchState, loadTentaclesImage } from "@/engine/tentacles";
+import {
+  computeBurstIntensity,
+  createGlitchState,
+  loadTentaclesImage,
+} from "@/engine/tentacles";
 import type {
   GlitchParams,
   Palette,
@@ -36,6 +40,7 @@ const DAY_FRAME_INTERVAL = 1000 / 30;
 // Night now runs at the same cadence as day so the waves are equally smooth; the
 // glitch is cheap enough after confining it to the creature's footprint.
 const NIGHT_FRAME_INTERVAL = 1000 / 30;
+const FRAME_INTERVAL_TOLERANCE = 4;
 const IS_DEV = process.env.NODE_ENV === "development";
 
 const THEME_PALETTES: Record<ThemeKey, Palette> = {
@@ -75,6 +80,7 @@ const PRODUCTION_SETTINGS: Record<
     },
     glitchParams: {
       burstBase: 0.15,
+      burstPeak: 1,
       burstThreshold: 0.35,
       displacement: 60,
       chromaticOffset: 30,
@@ -107,14 +113,17 @@ const PRODUCTION_SETTINGS: Record<
       },
     },
     glitchParams: {
-      burstBase: 0.42,
+      // Idle a little above the original 0.42, with surges that overdrive
+      // well past the original 1.0 ceiling.
+      burstBase: 0.54,
+      burstPeak: 1.7,
       burstThreshold: 0.18,
       displacement: 77,
       chromaticOffset: 80,
-      scanLines: 1,
-      blockCount: 24,
-      alienColors: 0.65,
-      edgeFringe: 0.66,
+      scanLines: 0.86,
+      blockCount: 8,
+      alienColors: 0.57,
+      edgeFringe: 0.57,
     },
   },
 };
@@ -139,6 +148,7 @@ export function SeascapeCanvas() {
   const sceneRef = useRef<SceneState | null>(null);
   const rafRef = useRef<number>(0);
   const lastTimeRef = useRef<number>(0);
+  const pausedRef = useRef(false);
   const paletteRef = useRef<Palette>(HOKUSAI);
   const waveScaleRef = useRef<number>(PRODUCTION_SETTINGS.hokusai.waveScale);
   const sunAnimationsRef = useRef<SunAnimationParams>(
@@ -377,13 +387,17 @@ export function SeascapeCanvas() {
     window.addEventListener("resize", handleResize);
 
     const animate = (timestamp: number) => {
-      if (document.hidden) {
+      if (document.hidden || pausedRef.current) {
         lastTimeRef.current = timestamp;
         rafRef.current = requestAnimationFrame(animate);
         return;
       }
 
-      const frameInterval = getFrameInterval(skyModeRef.current);
+      // Screen refreshes land a hair under or over the target interval, so
+      // comparing against it exactly skips every other eligible frame (30fps
+      // became ~22fps). The tolerance lets the frame that is due go through.
+      const frameInterval =
+        getFrameInterval(skyModeRef.current) - FRAME_INTERVAL_TOLERANCE;
       if (
         lastTimeRef.current &&
         timestamp - lastTimeRef.current < frameInterval
@@ -423,6 +437,45 @@ export function SeascapeCanvas() {
       cancelAnimationFrame(rafRef.current);
     };
   }, [initScene]);
+
+  // Dev-only hook for exporting a seamless loop (see
+  // scripts/export-seascape-loop.mjs). Pauses the live animation and renders
+  // exact frames on demand with every motion locked to `loopDuration`.
+  useEffect(() => {
+    if (!IS_DEV) return;
+    const host = window as unknown as { __seascape?: unknown };
+    host.__seascape = {
+      renderFrame(time: number, loopDuration?: number) {
+        const scene = sceneRef.current;
+        const ctx = ctxRef.current;
+        if (!scene || !ctx) return null;
+        pausedRef.current = true;
+        scene.time = time;
+        scene.config.loopDuration = loopDuration;
+        const dpr = getCanvasDpr(scene.config.skyMode);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        renderScene(ctx, scene);
+        return canvasRef.current;
+      },
+      burstAt(time: number, loopDuration?: number) {
+        const scene = sceneRef.current;
+        if (!scene?.noiseCache) return null;
+        return computeBurstIntensity(
+          time,
+          scene.noiseCache.noise2D,
+          glitchParamsRef.current,
+          loopDuration,
+        );
+      },
+      resume() {
+        if (sceneRef.current) sceneRef.current.config.loopDuration = undefined;
+        pausedRef.current = false;
+      },
+    };
+    return () => {
+      host.__seascape = undefined;
+    };
+  }, []);
 
   return (
     <>

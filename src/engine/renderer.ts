@@ -94,7 +94,13 @@ export function renderScene(ctx: CanvasRenderingContext2D, state: SceneState) {
     const glitchState = state.tentacleGlitch;
     interRowCallback = (drawCtx, rowIndex) => {
       if (rowIndex !== GLITCH_AFTER_ROW) return;
-      renderGlitchTentacles(drawCtx, glitchState, time, noise2D);
+      renderGlitchTentacles(
+        drawCtx,
+        glitchState,
+        time,
+        noise2D,
+        config.loopDuration,
+      );
     };
   }
 
@@ -110,6 +116,7 @@ export function renderScene(ctx: CanvasRenderingContext2D, state: SceneState) {
     config.waveScale,
     interRowCallback,
     state.seaPatternCache,
+    config.loopDuration,
   );
 
   // Subtle paper texture overlay

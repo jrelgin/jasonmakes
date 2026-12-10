@@ -33,6 +33,9 @@ export interface SceneConfig {
   renderScale: number;
   palette: Palette;
   skyMode: SkyMode;
+  /** When set, every time-driven motion repeats exactly every N seconds
+   *  (used to export a seamless loop). Undefined = free-running. */
+  loopDuration?: number;
 }
 
 export interface EntityConfig {
@@ -118,6 +121,8 @@ export function createDefaultSunAnimationParams(): SunAnimationParams {
 
 export interface GlitchParams {
   burstBase: number;
+  /** Intensity at the top of a surge. Above 1 overdrives every effect. */
+  burstPeak: number;
   burstThreshold: number;
   displacement: number;
   chromaticOffset: number;
@@ -130,6 +135,7 @@ export interface GlitchParams {
 export function createDefaultGlitchParams(): GlitchParams {
   return {
     burstBase: 0.15,
+    burstPeak: 1,
     burstThreshold: 0.35,
     displacement: 60,
     chromaticOffset: 30,
