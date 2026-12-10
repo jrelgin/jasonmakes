@@ -59,13 +59,14 @@ const PRODUCTION_SETTINGS: Record<
   hokusai: {
     waveScale: 1,
     sunAnimations: {
+      // All off: the sun is a still picture; only the sea moves.
       pulsingGlow: {
-        enabled: true,
-        speed: 0.7,
-        intensity: 0.95,
+        enabled: false,
+        speed: 0.5,
+        intensity: 0.4,
       },
       radiatingRings: {
-        enabled: true,
+        enabled: false,
         speed: 1.8,
         intensity: 0.85,
       },
@@ -74,8 +75,8 @@ const PRODUCTION_SETTINGS: Record<
         speed: 0.1,
       },
       shimmer: {
-        enabled: true,
-        intensity: 1,
+        enabled: false,
+        intensity: 0.35,
       },
     },
     glitchParams: {

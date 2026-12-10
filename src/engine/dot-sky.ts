@@ -18,7 +18,8 @@ type RNG = () => number;
 // ─── Sky mode helpers ────────────────────────────────────────────
 
 const SKY_BASE_FILL: Record<SkyMode, string> = {
-  day: "#FFFFFF",
+  // Close to the dot colors, so the gaps between dots don't sparkle.
+  day: "#9AC4D5",
   night: "#101018",
   dusk: "#101018",
 };
@@ -36,6 +37,39 @@ function getBackgroundColors(skyMode: SkyMode): readonly string[] {
 
 // ─── Dot sky config generation ───────────────────────────────────
 
+/** How far into sunRingGradient the sun reaches (through "#C04800"). */
+const SUN_GRADIENT_STOPS = 13;
+
+/** Sun dot diameter at the center ring, in px. */
+const SUN_DOT_BASE = 3.2;
+
+/**
+ * Sun dot growth per ring, in px. Dots grow outward so the core stays fine
+ * and the outer rings approach the sky dots' size and blend into them.
+ */
+const SUN_DOT_GROWTH = 0.2;
+
+/** Day sky dots are this many times the base size, so there are far fewer. */
+const DAY_SKY_DOT_SCALE = 2.2;
+
+/** Day sky dot jitter, as a share of ring spacing; lower reads calmer. */
+const DAY_SKY_DOT_JITTER = 0.15;
+
+/** Spacing between sun rings, in px. Wider means fewer rings and dots. */
+const SUN_RING_SPACING = 19;
+
+/** Gap between sun dots along a ring, as a multiple of dot size (1 = touching). */
+const SUN_DOT_PITCH = 1.1;
+
+/** Sun center height as a share of the horizon's y (1 = on the horizon). */
+const SUN_HEIGHT = 0.95;
+
+/** Sun radius as a share of the distance to the farthest sky corner. */
+const SUN_REACH = 0.5;
+
+/** Ring position (0–1) where the sun starts dissolving into the blue sky. */
+const SUN_FADE_START = 0.45;
+
 function createDotSkyConfig(
   dimensions: Dimensions,
   horizonY: number,
@@ -44,28 +78,28 @@ function createDotSkyConfig(
 ): DotSkyConfig {
   const { width } = dimensions;
 
-  // Sun center near the waterline, offset to the right.
+  // Sun center low over the waterline, offset to the right.
   // Large outerRadius ensures concentric arcs sweep the full sky from this anchor point.
   const cx = width * 0.75;
-  const cy = horizonY * 0.88;
-  // Must reach the farthest sky corner so rings cover the entire sky
+  // Just above the horizon, so the sun sits low and partly set behind the sea.
+  const cy = horizonY * SUN_HEIGHT;
+  // A share of the distance to the farthest sky corner: the sun sits in part
+  // of the sky and the blue dot field carries the rest.
   const outerRadius = Math.ceil(
-    Math.sqrt(Math.max(cx, width - cx) ** 2 + cy ** 2),
+    Math.sqrt(Math.max(cx, width - cx) ** 2 + cy ** 2) * SUN_REACH,
   );
   const innerRadius = Math.max(14, horizonY * 0.02);
-  // ~14px spacing — between the original 20px and the denser 10px
-  const ringCount = Math.round((outerRadius - innerRadius) / 14);
+  const ringCount = Math.round((outerRadius - innerRadius) / SUN_RING_SPACING);
   const ringSpacing = (outerRadius - innerRadius) / ringCount;
 
   // On mobile the sun has far fewer rings (the sky is smaller), so its dots
-  // never grow to the bold sizes they reach on desktop and the sun reads
-  // washed-out. Start from the desktop dot scale and bump it up — large dots
-  // give solid coverage so the sky no longer shows through. Ring count/spacing
-  // are unchanged.
-  const dotScale = isMobileWidth(width) ? 2.0 : 1;
+  // stay small; a modest bump keeps it from vanishing without turning it
+  // into big, busy dots. Ring count/spacing are unchanged.
+  const dotScale = isMobileWidth(width) ? 1.35 : 1;
 
-  // Map the sun gradient evenly across ringCount
-  const gradientLen = DOT_EARTH_TONES.sunRingGradient.length;
+  // Map the sun gradient across ringCount, stopping at deep orange: the
+  // rust-to-brown tail made big, dark dots that dominated the page.
+  const gradientLen = SUN_GRADIENT_STOPS;
   const colors: string[] = Array.from({ length: ringCount }, (_, i) => {
     const t = i / Math.max(1, ringCount - 1);
     const idx = Math.min(gradientLen - 1, Math.floor(t * (gradientLen - 1)));
@@ -77,7 +111,7 @@ function createDotSkyConfig(
     ringCount,
     innerRadius,
     ringSpacing,
-    dotSize: 2.5, // base; grows per ring in the draw function
+    dotSize: SUN_DOT_BASE, // base; grows per ring in the draw function
     dotScale,
     colors,
   };
@@ -162,11 +196,14 @@ function drawBackgroundDotField(
   bgColors: readonly string[],
   blendColors?: readonly string[],
   blendMidX?: number,
+  scale = 1,
+  jitter = 0.4,
 ) {
   const { width } = dimensions;
 
-  const ringSpacing = 5; // tight rings — dots in adjacent rings essentially touch
-  const dotRadius = 2.75; // matches original cellSize * 0.55; rings touch at this size
+  // scale > 1 gives fewer, larger dots (a calmer field); rings still touch.
+  const ringSpacing = 5 * scale; // tight rings — dots in adjacent rings essentially touch
+  const dotRadius = 2.75 * scale; // matches original cellSize * 0.55; rings touch at this size
 
   // Reach the farthest sky corner from the center
   const maxDist = Math.ceil(
@@ -194,8 +231,9 @@ function drawBackgroundDotField(
       const theta = (i / dotCount) * 2 * Math.PI;
 
       // Small jitter keeps dots hand-painted rather than mechanically precise
-      const radialJitter = (rng() - 0.5) * ringSpacing * 0.4;
-      const angularJitter = (rng() - 0.5) * ((2 * Math.PI) / dotCount) * 0.3;
+      const radialJitter = (rng() - 0.5) * ringSpacing * jitter;
+      const angularJitter =
+        (rng() - 0.5) * ((2 * Math.PI) / dotCount) * jitter * 0.75;
 
       const x =
         centerX + Math.cos(theta + angularJitter) * (baseRadius + radialJitter);
@@ -289,17 +327,21 @@ export function drawNoisyRingSun(
 
     // Dot size grows linearly with ring index; outer rings have larger, bolder
     // dots. dotScale (>1 on mobile) keeps the dots bold on small viewports.
-    const dotSize = (2.5 + ringIdx * 0.28) * dotScale;
+    const dotSize = (config.dotSize + ringIdx * SUN_DOT_GROWTH) * dotScale;
     const dotRadius = dotSize / 2;
 
     // Moderate density — background will show through outer rings naturally
     const circumference = 2 * Math.PI * baseRadius;
-    const dotCount = Math.max(12, Math.floor(circumference / (dotSize * 1.2)));
+    const dotCount = Math.max(
+      12,
+      Math.floor(circumference / (dotSize * SUN_DOT_PITCH)),
+    );
 
     // Outer rings fade to transparent so warm dots dissolve into the sky.
-    // Inner 78%: full opacity. Outer 22%: fade to 0 with a smooth power curve.
+    // Inner rings: full opacity. Past SUN_FADE_START: fade to 0 with a
+    // smooth power curve, so the sun is a glow rather than the whole sky.
     const ringT = ringIdx / Math.max(1, ringCount - 1);
-    const fadeStart = 0.78;
+    const fadeStart = SUN_FADE_START;
     const fadeFactor =
       ringT < fadeStart
         ? 1.0
@@ -577,6 +619,10 @@ export function createDotSkyCache(
       bgCenter.y,
       bgGen.rng,
       getBackgroundColors(skyMode),
+      undefined,
+      undefined,
+      skyMode === "day" ? DAY_SKY_DOT_SCALE : 1,
+      skyMode === "day" ? DAY_SKY_DOT_JITTER : 0.4,
     );
   }
 

@@ -14,8 +14,10 @@ export default async function HomeOverlay() {
 
   return (
     <div className="home-overlay">
-      <HomeIntro />
-      <LatestWork items={latest} />
+      <div className="home-lead">
+        <HomeIntro />
+        <LatestWork items={latest} />
+      </div>
       <div className="home-current">
         <DailyProfileOverlay />
       </div>
