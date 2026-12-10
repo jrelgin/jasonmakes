@@ -112,6 +112,18 @@ function drawWaveUnit(
   }
 }
 
+/**
+ * Foam-line weight and opacity for a wave row, heavier toward the viewer.
+ * Kept low-contrast on purpose: the sea is texture under the homepage cards
+ * and the sky is the one picture. At full strength the two patterns competed.
+ */
+function rowLineStyle(depthT: number): { lineWidth: number; alpha: number } {
+  return {
+    lineWidth: 0.7 + depthT * depthT * 1.4,
+    alpha: 0.1 + depthT * 0.18,
+  };
+}
+
 function getRowSpacings(): number[] {
   const rawSpacings: number[] = [];
   for (let i = 0; i < ROW_COUNT; i++) {
@@ -208,8 +220,7 @@ export function createSeaPatternCache(
     const spacing = rawSpacings[rowIndex] * spacingScale;
     const radius = spacing * 1.15;
     const lineCount = Math.round(3 + depthT * 3);
-    const lineWidth = 0.8 + depthT * depthT * 2.5;
-    const alpha = 0.2 + depthT * 0.6;
+    const { lineWidth, alpha } = rowLineStyle(depthT);
 
     const bandCount = 4;
     const bandIndex = Math.min(Math.floor(depthT * bandCount), bandCount - 1);
@@ -362,8 +373,7 @@ function drawSeigaihaPattern(
 
     // Bolder line parameters that increase with depth
     const lineCount = Math.round(3 + depthT * 3);
-    const lineWidth = 0.8 + depthT * depthT * 2.5;
-    const alpha = 0.2 + depthT * 0.6;
+    const { lineWidth, alpha } = rowLineStyle(depthT);
 
     // Stepped color bands (4 discrete steps instead of smooth gradient)
     const bandCount = 4;

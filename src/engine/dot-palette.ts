@@ -57,15 +57,17 @@ export const DOT_EARTH_TONES = {
   ] as const,
 
   /**
-   * River blue variants — day sky background dot field.
+   * Soft river blue variants — day sky background dot field. Deliberately
+   * close together and a little grey, over a matching base fill, so the sky
+   * reads as a quiet field rather than a busy texture.
    */
   backgroundBlue: [
-    "#5CA3C1", // primary river blue
-    "#6DB5D2", // lighter blue
-    "#4D8EAC", // darker blue
-    "#74BFDC", // bright blue highlight
-    "#5FA8C8", // mid blue
-    "#509EBB", // cooler blue
+    "#86B6CA", // primary river blue
+    "#8DBCCF", // lighter blue
+    "#80B0C4", // darker blue
+    "#91BFD2", // highlight
+    "#88B8CC", // mid blue
+    "#83B3C7", // cooler blue
   ] as const,
 
   /**

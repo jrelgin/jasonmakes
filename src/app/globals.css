@@ -137,17 +137,18 @@ body {
 :root[data-theme="hokusai"] {
   --home-glass: rgba(248, 245, 238, 0.9);
   --home-glass-border: rgba(14, 27, 48, 0.12);
-  --home-card: #17191e;
-  --home-card-ink: #ece9e2;
-  --home-card-dim: rgba(236, 233, 226, 0.66);
-  --home-card-line: rgba(255, 255, 255, 0.12);
-  --home-card-hover: rgba(255, 255, 255, 0.06);
-  --home-card-border: transparent;
-  --home-card-radius: 4px;
-  --home-card-shadow: 0 3px 4px rgba(10, 22, 48, 0.3);
-  --home-card-blur: none;
-  --home-wave-ground: #23262c;
-  --home-wave-line: rgba(236, 233, 226, 0.22);
+  /* The latest work shares the intro's glass, so the two read as one panel. */
+  --home-card: var(--home-glass);
+  --home-card-ink: var(--u-ink-strong);
+  --home-card-dim: var(--u-ink-muted);
+  --home-card-line: rgba(14, 27, 48, 0.1);
+  --home-card-hover: rgba(14, 27, 48, 0.05);
+  --home-card-border: var(--home-glass-border);
+  --home-card-radius: 6px;
+  --home-card-shadow: none;
+  --home-card-blur: blur(14px) saturate(1.1);
+  --home-wave-ground: #e6e0d4;
+  --home-wave-line: rgba(14, 27, 48, 0.16);
 }
 
 :root[data-theme="twilight"],
@@ -182,6 +183,12 @@ body {
   padding: 5.5rem var(--home-inset)
     max(var(--home-inset), env(safe-area-inset-bottom));
   pointer-events: none;
+}
+
+/* Groups the intro and latest work. Below desktop it adds no box, so its
+   children place themselves in the grid; on desktop it is their shared panel. */
+.home-lead {
+  display: contents;
 }
 
 .home-intro {
@@ -460,11 +467,53 @@ body {
   .home-intro {
     padding: 2rem 2.25rem 1.875rem;
   }
+
+  /* Intro and latest work become one glass panel, with a hairline between
+     them, so the page has one surface on the left instead of two. */
+  .home-lead {
+    grid-row: 2 / 4;
+    grid-column: 1;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--home-glass-border);
+    border-radius: 6px;
+    background: var(--home-glass);
+    -webkit-backdrop-filter: blur(14px) saturate(1.1);
+    backdrop-filter: blur(14px) saturate(1.1);
+    pointer-events: auto;
+    animation: home-rise 1100ms cubic-bezier(0.19, 1, 0.22, 1) both;
+  }
+
+  .home-lead > .home-intro,
+  .home-lead > .home-latest {
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    animation: none;
+  }
+
+  .home-lead > .home-latest {
+    padding: 0 1.5rem 1.25rem;
+    color: var(--u-ink-strong);
+  }
+
+  .home-lead .home-latest__list {
+    padding-top: 1rem;
+    border-top: 1px solid var(--home-glass-border);
+  }
+
+  .home-lead .home-latest__meta {
+    color: var(--u-ink-muted);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .home-intro,
-  .home-latest {
+  .home-latest,
+  .home-lead {
     animation: none;
   }
 
