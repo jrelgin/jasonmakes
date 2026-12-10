@@ -4,7 +4,7 @@
  * The bold, atmospheric counterpart to "Shoreline". Inner pages float over a
  * faint, static field of ukiyo-e foam lines and distant swells; content sits
  * in frosted panels so it stays readable. Titles are set in Gloock, with
- * Instrument Serif italics for eyebrows, ledes, and pull quotes. A single
+ * Instrument Serif italics for labels, ledes, and pull quotes. A single
  * animated flourish — a slowly drifting wave line — runs in each masthead.
  * No new art scenes: the homepage's wave language, reused quietly and still.
  */
@@ -86,12 +86,31 @@
 /* =========================================================================
  * Typographic primitives
  * ========================================================================= */
-.u-eyebrow {
+/* No eyebrows: nothing small sits above a heading. See docs/eyebrows.md. */
+
+/* Back link — navigation at the top of detail pages. */
+.u-backlink {
   font-family: var(--font-instrument-serif), serif;
   font-style: italic;
   font-size: 1.1rem;
   letter-spacing: 0.01em;
   color: var(--u-accent);
+}
+
+/* Label for a value (MetaGrid <dt>). Never above a heading. */
+.u-label {
+  font-family: var(--font-instrument-serif), serif;
+  font-style: italic;
+  letter-spacing: 0.01em;
+  color: var(--u-accent);
+}
+
+/* Meta line — date, client, type, status — set below a title. */
+.u-meta {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--u-ink-muted);
 }
 
 .u-title {

@@ -9,7 +9,7 @@ describe("FeatureCard", () => {
       <FeatureCard
         href="/case-studies/foo"
         image={{ src: "/img.webp", alt: "Foo" }}
-        eyebrow="Acme · Lead"
+        meta="Acme · Lead"
         title="Foo Study"
         excerpt="Summary"
         points={["one", "two", "three", "four"]}

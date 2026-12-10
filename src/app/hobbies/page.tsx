@@ -27,7 +27,6 @@ export default async function HobbyProjectsPage() {
       <section className="container mx-auto max-w-5xl px-4 py-16 md:py-24">
         <div className="read-veil">
           <PageHeader
-            eyebrow="Side Projects"
             title="Hobby Projects"
             subtitle="Personal tools, games, plugins, and small systems built because they seemed useful, delightful, or worth learning from."
           />
@@ -43,7 +42,7 @@ export default async function HobbyProjectsPage() {
                     src: resolveHobbyFeatureImage(featured),
                     alt: featured.title,
                   }}
-                  eyebrow={[featured.projectType, featured.projectStatus]
+                  meta={[featured.projectType, featured.projectStatus]
                     .filter(Boolean)
                     .join(" / ")}
                   title={featured.title}
@@ -60,7 +59,7 @@ export default async function HobbyProjectsPage() {
                       key={hobbyProject.slug}
                       href={`/hobbies/${hobbyProject.slug}`}
                       displayNumber={index + 2}
-                      eyebrow={[
+                      meta={[
                         hobbyProject.projectType,
                         hobbyProject.projectStatus,
                       ]

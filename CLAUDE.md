@@ -71,6 +71,9 @@ The Daily Profile system runs via an hourly cron job (`/api/cron/update-profile`
 The homepage profile is a React Server Component:
 - `DailyProfileOverlay.tsx`: Reads the blurb and aggregated profile from Vercel KV and renders the weather, recently-played track, and latest reads as internal signal sections inside `DailyProfilePanel.tsx` (the expandable card on the homepage).
 
+#### Typography Rules
+- **No eyebrows** (small labels above headings) by default. Read `docs/eyebrows.md` before adding any label above a heading; it lists the one allowed case.
+
 #### Routing Structure
 ```
 /                    - Homepage with profile widgets

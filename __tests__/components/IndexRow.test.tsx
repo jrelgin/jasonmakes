@@ -4,13 +4,13 @@ import { describe, expect, it } from "vitest";
 import IndexRow from "../../src/components/IndexRow";
 
 describe("IndexRow", () => {
-  it("renders a thumbnail variant with the running number in the eyebrow and a Unicode arrow", () => {
+  it("renders a thumbnail variant with the running number in the meta line and a Unicode arrow", () => {
     const { container } = render(
       <ul>
         <IndexRow
           href="/articles/hello"
           displayNumber={1}
-          eyebrow="January 1, 2026"
+          meta="January 1, 2026"
           title="Hello World"
           excerpt="An excerpt"
           thumbnail={{ src: "/images/hello.webp" }}
@@ -35,7 +35,7 @@ describe("IndexRow", () => {
         <IndexRow
           href="/case-studies/foo"
           displayNumber={2}
-          eyebrow="Acme · Lead"
+          meta="Acme · Lead"
           title="Foo Study"
         />
       </ul>,

@@ -288,8 +288,7 @@ export default function WaveLab() {
       `}</style>
 
       <header className="max-w-3xl">
-        <p className="u-eyebrow text-lg">Scratch · not linked in nav</p>
-        <h1 className="u-title mt-3 text-5xl md:text-6xl">Wave Variations</h1>
+        <h1 className="u-title text-5xl md:text-6xl">Wave Variations</h1>
         <p className="u-lede mt-5 text-xl">
           A sandbox for redesigning the inner-page wave — a cleaner line shape
           and motion you can actually see. The live site is untouched; these are

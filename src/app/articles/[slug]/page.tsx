@@ -80,7 +80,7 @@ export default async function Page({ params }: Params) {
           <DetailPageHeader
             backHref="/articles"
             backLabel="Articles"
-            eyebrow={formattedDate}
+            meta={formattedDate}
             title={article.title}
           />
 

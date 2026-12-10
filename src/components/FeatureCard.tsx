@@ -6,7 +6,7 @@ import KeyPointsList from "./KeyPointsList";
 type FeatureCardProps = {
   href: string;
   image?: { src: string; alt: string };
-  eyebrow?: string;
+  meta?: string;
   title: string;
   excerpt?: string;
   points?: string[];
@@ -21,7 +21,7 @@ type FeatureCardProps = {
 export default function FeatureCard({
   href,
   image,
-  eyebrow,
+  meta,
   title,
   excerpt,
   points,
@@ -50,8 +50,8 @@ export default function FeatureCard({
             image ? "p-7 md:col-span-3 md:p-9" : "p-7 md:col-span-5 md:p-9"
           }
         >
-          {eyebrow && <p className="u-eyebrow text-base">{eyebrow}</p>}
-          <h2 className="u-title mt-2 text-3xl md:text-4xl">{title}</h2>
+          <h2 className="u-title text-3xl md:text-4xl">{title}</h2>
+          {meta && <p className="u-meta mt-2">{meta}</p>}
           {excerpt && (
             <p className="mt-3 leading-relaxed text-[var(--u-ink-muted)]">
               {excerpt}

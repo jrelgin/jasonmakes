@@ -23,7 +23,6 @@ export default async function CaseStudiesPage() {
       <section className="container mx-auto max-w-5xl px-4 py-16 md:py-24">
         <div className="read-veil">
           <PageHeader
-            eyebrow="Selected Work"
             title="Case Studies"
             subtitle="Product strategy, UX systems, and interface design for teams building complex software."
           />
@@ -40,7 +39,7 @@ export default async function CaseStudiesPage() {
                       ? { src: featured.heroImage, alt: featured.title }
                       : undefined
                   }
-                  eyebrow={[featured.client, featured.role]
+                  meta={[featured.client, featured.role]
                     .filter(Boolean)
                     .join(" · ")}
                   title={featured.title}
@@ -57,7 +56,7 @@ export default async function CaseStudiesPage() {
                       key={caseStudy.slug}
                       href={`/case-studies/${caseStudy.slug}`}
                       displayNumber={index + 2}
-                      eyebrow={[caseStudy.client, caseStudy.role]
+                      meta={[caseStudy.client, caseStudy.role]
                         .filter(Boolean)
                         .join(" · ")}
                       title={caseStudy.title}

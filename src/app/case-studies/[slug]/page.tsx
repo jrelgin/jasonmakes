@@ -68,6 +68,7 @@ export default async function Page({ params }: Params) {
   });
 
   const meta = [
+    { label: "Client", value: caseStudy.client },
     { label: "Role", value: caseStudy.role },
     { label: "Scope", value: caseStudy.scope },
     { label: "Industry", value: caseStudy.industry },
@@ -81,7 +82,6 @@ export default async function Page({ params }: Params) {
           <DetailPageHeader
             backHref="/case-studies"
             backLabel="Case Studies"
-            eyebrow={caseStudy.client}
             title={caseStudy.title}
           >
             <MetaGrid items={meta} />

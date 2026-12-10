@@ -36,7 +36,7 @@ const gloockFont = localFont({
   display: "swap",
 });
 
-// Instrument Serif — used for italic eyebrows, ledes, and pull quotes.
+// Instrument Serif — used for italic labels, ledes, and pull quotes.
 const instrumentSerifFont = localFont({
   src: [
     {

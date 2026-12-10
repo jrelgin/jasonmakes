@@ -4,12 +4,12 @@ import { describe, expect, it } from "vitest";
 import DetailPageHeader from "../../src/components/DetailPageHeader";
 
 describe("DetailPageHeader", () => {
-  it("renders the back link, the eyebrow above the title, and children", () => {
+  it("renders the back link, the title with its meta line below, and children", () => {
     render(
       <DetailPageHeader
         backHref="/hobbies"
         backLabel="Hobbies"
-        eyebrow="Plugin"
+        meta="Plugin"
         title="My Project"
       >
         <p>child content</p>
@@ -26,7 +26,11 @@ describe("DetailPageHeader", () => {
     });
     expect(heading).toBeTruthy();
 
-    expect(screen.getByText("Plugin")).toBeTruthy();
+    const meta = screen.getByText("Plugin");
+    // Meta sits below the title, never above it (docs/eyebrows.md).
+    expect(
+      heading.compareDocumentPosition(meta) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(screen.getByText("child content")).toBeTruthy();
   });
 });

@@ -25,7 +25,6 @@ export default async function ArticlesPage() {
       <main className="container mx-auto max-w-4xl px-4 py-16 md:py-24">
         <div className="read-veil">
           <PageHeader
-            eyebrow="Writing"
             title="Articles"
             subtitle="Notes on design, development, and the craft of making software."
           />
@@ -39,7 +38,7 @@ export default async function ArticlesPage() {
                   key={article.slug}
                   href={`/articles/${article.slug}`}
                   displayNumber={index + 1}
-                  eyebrow={formatPublishDate(article.publishDate)}
+                  meta={formatPublishDate(article.publishDate)}
                   title={article.title}
                   excerpt={article.excerpt}
                   thumbnail={{ src: resolveArticleFeatureImage(article) }}

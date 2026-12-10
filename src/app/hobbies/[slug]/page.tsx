@@ -93,7 +93,6 @@ export default async function Page({ params }: Params) {
           <DetailPageHeader
             backHref="/hobbies"
             backLabel="Hobby Projects"
-            eyebrow={hobbyProject.projectType}
             title={hobbyProject.title}
           >
             {actions.length > 0 && (

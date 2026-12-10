@@ -23,8 +23,7 @@ export default async function AboutPage() {
       <section className="container mx-auto max-w-4xl px-4 py-16 md:py-24">
         <div className="read-veil">
           <div className="u-rise max-w-3xl">
-            <p className="u-eyebrow text-lg">Product builder</p>
-            <h1 className="u-title mt-3 text-5xl md:text-6xl lg:text-7xl">
+            <h1 className="u-title text-5xl md:text-6xl lg:text-7xl">
               {settings.authorName}
             </h1>
             <p className="u-lede mt-5 text-2xl">{about.lede}</p>
