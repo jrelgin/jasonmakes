@@ -49,15 +49,17 @@ The Daily Profile system runs via an hourly cron job (`/api/cron/update-profile`
    - Preserves previous good reading data when the tag is empty or the API fails
 
 3. **Spotify Integration** (`lib/providers/spotify.ts`):
-   - Uses refresh token for persistent access
+   - Uses a user refresh token; on this app it expires after 180 days. When the cron logs "Spotify refresh token expired or revoked", run `pnpm spotify:auth`: it writes the new token to `.env.local` and Vercel Production and redeploys. A local scheduled task (`refresh-spotify-token`) runs it monthly with `--yes --min-age-days 120`
+   - On failure the cron keeps the previous track from KV (with its original `lastUpdated`)
    - Fetches recently played tracks
    - Includes artist, album, and play time
    - Implements token refresh logic
 
 4. **AI Summary** (`lib/providers/openai.ts`):
    - Generates contextual blurb based on aggregated data
-   - Uses GPT-4o-mini for cost efficiency
-   - Creates personalized, time-aware summaries
+   - Uses `gpt-4.1-mini` by default; override with `OPENAI_BLURB_MODEL` when OpenAI retires a model
+   - Writes in the first person; leaves out music played more than 7 days ago
+   - On failure the cron writes a plain first-person blurb from the same data (`lib/blurb.ts`)
 
 #### Data Storage Strategy
 - All profile data stored in Vercel KV
@@ -126,6 +128,7 @@ SPOTIFY_CLIENT_ID                 - Spotify app credentials
 SPOTIFY_CLIENT_SECRET
 SPOTIFY_REFRESH_TOKEN
 OPENAI_API_KEY                    - OpenAI API key
+OPENAI_BLURB_MODEL                - Optional; blurb model override (defaults to gpt-4.1-mini)
 ```
 
 ### Local Development

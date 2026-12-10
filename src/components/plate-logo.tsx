@@ -35,7 +35,6 @@ const REST_ROLL = 0;
 const METALNESS = 0.82;
 const ROUGHNESS = 0.44;
 
-
 // How far it leans toward a mouse that is merely hovering over it.
 const HOVER_YAW = 0.24;
 const HOVER_PITCH = 0.18;

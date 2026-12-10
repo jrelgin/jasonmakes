@@ -63,7 +63,7 @@ function seedMockData() {
       // Sample blurb
       mockStore.set(
         "blurb",
-        `Jason is currently in Atlanta where it's 75.5°F and partly cloudy.`,
+        `I'm in Atlanta where it's 76°F and partly cloudy.`,
       );
     }
   }

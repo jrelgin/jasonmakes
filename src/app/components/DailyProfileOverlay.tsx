@@ -66,7 +66,7 @@ function WeatherSignal({ weather }: { weather: Weather | null | undefined }) {
     <section className="daily-profile-signal">
       <div>
         <p className="daily-profile-signal__label">Weather</p>
-        <h3>Atlanta</h3>
+        <h3>{weather.city}</h3>
       </div>
       <div className="daily-profile-weather">
         <span className="daily-profile-weather__mark" aria-hidden="true">
@@ -221,7 +221,7 @@ export default async function DailyProfileOverlay() {
           This panel runs on its own. What you see is made up of the last track
           I played on Spotify, the weather in my city, and what I'm currently
           reading in my news feed, updated hourly. The short dispatch above is
-          written by an AI from these same signals, in my voice.
+          written by AI from these same signals, in my voice.
         </p>
       </div>
 

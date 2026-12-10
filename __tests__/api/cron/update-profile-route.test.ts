@@ -155,4 +155,55 @@ describe("cron update-profile route", () => {
       .mock.calls.find(([key]) => key === "profile")?.[1] as Profile;
     expect(profileSet.reading).toEqual(previousReading);
   });
+  it("keeps the previous Spotify track and logs a failure when Spotify fails", async () => {
+    const previousSpotify = {
+      track: {
+        title: "Boy From School",
+        artist: "Hot Chip",
+        album: "The Warning",
+        coverUrl: "",
+        trackUrl: "",
+        playedAt: "2026-07-19T14:16:53.244Z",
+      },
+      lastUpdated: "2026-07-20T09:00:33.107Z",
+    };
+    vi.mocked(kv.get).mockResolvedValue({ spotify: previousSpotify });
+    vi.mocked(fetchSpotify).mockRejectedValue(
+      new Error("Spotify refresh token expired or revoked"),
+    );
+
+    const response = await GET(makeRequest());
+
+    expect(response.status).toBe(200);
+    expect(fetchSpotify).toHaveBeenCalledTimes(1);
+    const profileSet = vi
+      .mocked(kv.set)
+      .mock.calls.find(([key]) => key === "profile")?.[1] as Profile;
+    expect(profileSet.spotify).toEqual(previousSpotify);
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining("[PROVIDER:spotify] [FAILURE:1]"),
+    );
+  });
+
+  it("writes a first-person fallback blurb when OpenAI fails", async () => {
+    vi.mocked(kv.get).mockResolvedValue(null);
+    vi.mocked(fetchWeather).mockResolvedValue(
+      makeWeather({ temperature: 41.6, condition: "Clear" }),
+    );
+    vi.mocked(generateBlurb).mockRejectedValue(
+      new Error("404 model_not_found"),
+    );
+
+    const response = await GET(makeRequest());
+
+    expect(response.status).toBe(200);
+    expect(kv.set).toHaveBeenCalledWith(
+      "blurb",
+      "I'm in Atlanta where it's 42°F and clear, reading \"Reader Article\".",
+      expect.anything(),
+    );
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining("[PROVIDER:openai] [FAILURE:1]"),
+    );
+  });
 });
