@@ -1,4 +1,4 @@
-// Spotify provider using Spotify API with client credentials flow
+// Spotify provider using the Spotify Web API with a user refresh token
 // Documentation: https://developer.spotify.com/documentation/web-api
 
 /**
@@ -66,8 +66,25 @@ async function refreshAccessToken(
   });
 
   if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as {
+      error?: string;
+      error_description?: string;
+    } | null;
+
+    // Refresh tokens on this app expire after 180 days (Spotify dashboard >
+    // Refresh token lifetime), and come back as invalid_grant.
+    if (body?.error === "invalid_grant") {
+      throw new Error(
+        `Spotify refresh token expired or revoked (${
+          body.error_description ?? "invalid_grant"
+        }). Run \`pnpm spotify:auth\` and update SPOTIFY_REFRESH_TOKEN.`,
+      );
+    }
+
     throw new Error(
-      `Failed to refresh token: ${response.status} ${response.statusText}`,
+      `Failed to refresh token: ${response.status} ${response.statusText}${
+        body?.error ? ` (${body.error}: ${body.error_description ?? ""})` : ""
+      }`,
     );
   }
 
@@ -132,8 +149,9 @@ async function getRecentlyPlayed(
 }
 
 /**
- * Main function to fetch Spotify data for the profile
- * Includes timeout handling, caching, and graceful fallbacks
+ * Fetch the most recently played track for the profile.
+ * Throws on failure so the caller logs it and decides on a fallback
+ * (the cron keeps the previous track from KV).
  */
 export async function fetchSpotify(): Promise<{
   track: SpotifyTrack | null;
@@ -145,75 +163,34 @@ export async function fetchSpotify(): Promise<{
   // Check cache in development mode
   if (isDev && memoryCache[cacheKey]) {
     const { data, timestamp } = memoryCache[cacheKey];
-    const now = Date.now();
-
-    // Use cached data if it's still fresh
-    if (now - timestamp < CACHE_DURATION_MS) {
+    if (Date.now() - timestamp < CACHE_DURATION_MS) {
       return data;
     }
   }
 
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000); // 5 second timeout
+
   try {
-    // AbortController version of timeout (cleans up timer)
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 5000); // 5 second timeout
+    const accessToken = await refreshAccessToken(
+      process.env.SPOTIFY_CLIENT_ID,
+      process.env.SPOTIFY_CLIENT_SECRET,
+      process.env.SPOTIFY_REFRESH_TOKEN,
+    );
 
-    try {
-      // Get access token and recently played track
-      const accessToken = await refreshAccessToken(
-        process.env.SPOTIFY_CLIENT_ID,
-        process.env.SPOTIFY_CLIENT_SECRET,
-        process.env.SPOTIFY_REFRESH_TOKEN,
-      );
+    const track = await getRecentlyPlayed(accessToken, controller.signal);
 
-      const track = await getRecentlyPlayed(accessToken, controller.signal);
-      clearTimeout(timeout); // Clean up timeout if successful
-
-      const result = {
-        track,
-        lastUpdated: new Date().toISOString(),
-      };
-
-      // Cache the result in development mode
-      if (isDev) {
-        memoryCache[cacheKey] = {
-          data: result,
-          timestamp: Date.now(),
-        };
-      }
-
-      return result;
-    } catch (error) {
-      clearTimeout(timeout); // Make sure to clean up timeout on error
-      throw error; // Re-throw to be caught by the outer catch
-    }
-  } catch (error) {
-    console.error("Failed to fetch Spotify data:", error);
-
-    // First try to get previously successful data from KV
-    try {
-      // Import dynamically to avoid import issues in edge runtime
-      const { kv } = await import("@vercel/kv");
-      const profile = (await kv.get("profile")) as {
-        spotify?: { track: SpotifyTrack | null; lastUpdated: string };
-      } | null;
-
-      if (profile?.spotify) {
-        return profile.spotify;
-      }
-    } catch (kvError) {
-      console.error("Failed to fetch Spotify data from KV:", kvError);
-    }
-
-    // Return cached data if available, even if expired
-    if (isDev && memoryCache[cacheKey]) {
-      return memoryCache[cacheKey].data;
-    }
-
-    // Return fallback data when all else fails
-    return {
-      track: null,
+    const result = {
+      track,
       lastUpdated: new Date().toISOString(),
     };
+
+    if (isDev) {
+      memoryCache[cacheKey] = { data: result, timestamp: Date.now() };
+    }
+
+    return result;
+  } finally {
+    clearTimeout(timeout);
   }
 }
