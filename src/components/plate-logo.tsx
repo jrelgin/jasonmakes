@@ -312,7 +312,6 @@ export default function PlateLogo() {
         } catch {
           // Capture is a nicety (keeps the drag alive off-canvas), not required.
         }
-        canvas.style.cursor = "grabbing";
         e.preventDefault();
       };
       const onMove = (e: PointerEvent) => {
@@ -330,6 +329,7 @@ export default function PlateLogo() {
         if (e.pointerId !== pointerId) return;
         if (Math.hypot(e.clientX - startX, e.clientY - startY) > 8) {
           travelled = true;
+          canvas.style.cursor = "grabbing";
         }
         const reach = Math.max(120, canvas.clientWidth * 0.7);
         target.yaw = MAX_YAW * Math.tanh((e.clientX - startX) / reach);
@@ -341,7 +341,13 @@ export default function PlateLogo() {
         pointerId = -1;
         target.yaw = 0;
         target.pitch = 0;
-        canvas.style.cursor = "grab";
+        // Back to the stylesheet's cursor: it is a link first, a toy second.
+        canvas.style.cursor = "";
+        try {
+          canvas.releasePointerCapture(e.pointerId);
+        } catch {
+          // Already released.
+        }
       };
       const onLeave = () => {
         if (dragging) return;
