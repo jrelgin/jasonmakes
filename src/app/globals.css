@@ -539,7 +539,6 @@ body {
   transform: translate3d(0, 26px, 0) scale(0.985);
   transition: opacity 1900ms cubic-bezier(0.19, 1, 0.22, 1), filter 1900ms
     cubic-bezier(0.19, 1, 0.22, 1), transform 1900ms
-    cubic-bezier(0.19, 1, 0.22, 1), width 640ms
     cubic-bezier(0.19, 1, 0.22, 1);
 }
 
@@ -550,13 +549,14 @@ body {
 }
 
 .daily-profile-shell[data-entered="true"] {
-  transition: filter 220ms ease, width 640ms cubic-bezier(0.19, 1, 0.22, 1);
+  transition: filter 220ms ease;
 }
 
 /* Open: the caption's slot keeps its closed height (set inline), so the rest
    of the page stays put. The panel floats out of that slot, anchored to its
    bottom-right corner, and grows over the page. It stays floating until the
-   close animation has finished, then drops back into the slot. */
+   close motion has finished, then drops back into the slot. The motion itself
+   (the box's size, the details' fade) runs in DailyProfilePanel.tsx. */
 .daily-profile-shell[data-floating="true"] {
   z-index: 70;
   filter: none;
@@ -566,13 +566,14 @@ body {
   position: absolute;
   right: 0;
   bottom: 0;
-  width: 100%;
-  transition: max-height 640ms cubic-bezier(0.19, 1, 0.22, 1), width 640ms
-    cubic-bezier(0.19, 1, 0.22, 1);
+  width: min(52rem, calc(100vw - 2 * var(--home-inset, 1rem)));
+  max-height: calc(100dvh - 8rem);
 }
 
-.daily-profile-shell[data-open="true"] .daily-profile-panel {
-  width: min(52rem, calc(100vw - 2 * var(--home-inset, 1rem)));
+/* The blurb keeps the closed caption's width while open, so its lines never
+   rewrap as the panel grows or shrinks. */
+.daily-profile-shell[data-floating="true"] .daily-profile-blurb {
+  width: min(var(--daily-blurb-width, 100%), 100%);
 }
 
 .daily-profile-backdrop {
@@ -600,11 +601,6 @@ body {
   background: var(--home-glass);
   -webkit-backdrop-filter: blur(14px) saturate(1.1);
   backdrop-filter: blur(14px) saturate(1.1);
-  transition: max-height 640ms cubic-bezier(0.19, 1, 0.22, 1);
-}
-
-.daily-profile-panel[data-open="true"] {
-  max-height: calc(100dvh - 8rem);
 }
 
 .daily-profile-blurb {
@@ -701,49 +697,29 @@ body {
   z-index: 1;
   box-sizing: border-box;
   display: grid;
-  grid-template-rows: 0fr;
+  grid-template-rows: 1fr;
   width: 100%;
   max-width: none;
   max-height: calc(100dvh - 20rem);
-  margin: 0;
-  overflow: hidden;
+  /* Right-aligned so that while its width is held at the open size (during the
+     motion), it stays put under the panel's fixed right edge. */
+  margin: 0 0 0 auto;
+  overflow-y: auto;
   border-right: 0;
   border-bottom: 0;
   border-left: 0;
   background: transparent;
   color: inherit;
-  border-top: 1px solid transparent;
-  opacity: 0;
-  padding: 0 clamp(1rem, 0.8rem + 1vw, 1.55rem);
-  pointer-events: none;
-  transform: translate3d(0, 0.45rem, 0);
-  transition: grid-template-rows 640ms cubic-bezier(0.19, 1, 0.22, 1),
-    opacity 260ms ease, padding 640ms cubic-bezier(0.19, 1, 0.22, 1),
-    transform 640ms cubic-bezier(0.19, 1, 0.22, 1),
-    border-color 320ms ease;
-}
-
-.daily-profile-dialog[data-visible="true"] {
-  grid-template-rows: 1fr;
-  overflow-y: auto;
-  border-top-color: color-mix(in srgb, var(--u-panel-border) 78%, white 22%);
-  opacity: 1;
+  border-top: 1px solid
+    color-mix(in srgb, var(--u-panel-border) 78%, white 22%);
   /* Bottom gap lives on the scrolled child (__inner) instead of here: a grid
      scroll container's own padding-bottom is dropped at scroll-end in Chromium,
      which made the last card touch the panel edge on desktop. */
-  padding-block: 1rem 0;
-  pointer-events: auto;
-  transform: none;
-  transition-delay: 0ms, 80ms, 0ms, 0ms, 0ms;
+  padding: 1rem clamp(1rem, 0.8rem + 1vw, 1.55rem) 0;
 }
 
 .daily-profile-dialog__inner {
   min-height: 0;
-  overflow: hidden;
-}
-
-.daily-profile-dialog[data-visible="true"] .daily-profile-dialog__inner {
-  overflow: visible;
 }
 
 .daily-profile-dialog__header {
@@ -1045,7 +1021,7 @@ body {
 
 @media (max-width: 767px) {
   .daily-profile-panel,
-  .daily-profile-panel[data-open="true"] {
+  .daily-profile-shell[data-floating="true"] .daily-profile-panel {
     width: 100%;
   }
 
@@ -1053,7 +1029,7 @@ body {
     max-height: min(15rem, calc(100dvh - 7.25rem));
   }
 
-  .daily-profile-panel[data-open="true"] {
+  .daily-profile-shell[data-floating="true"] .daily-profile-panel {
     max-height: calc(100dvh - 7.25rem);
     max-height: calc(100svh - 7.25rem);
     overflow-y: auto;
@@ -1078,7 +1054,7 @@ body {
     max-height: none;
   }
 
-  .daily-profile-dialog[data-visible="true"] {
+  .daily-profile-dialog {
     overflow: visible;
     padding-bottom: calc(1.6rem + env(safe-area-inset-bottom));
   }

@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  type CSSProperties,
   type ReactNode,
   useCallback,
   useEffect,
@@ -21,8 +22,33 @@ const FOCUSABLE_SELECTOR = [
 
 const INTRO_DELAY_MS = 0;
 const INTRO_ANIMATION_MS = 1900;
-const DETAILS_OPEN_DELAY_MS = 30;
-const DETAILS_EXIT_MS = 640;
+
+// Open and close are one continuous motion: the panel's box grows or shrinks
+// between two measured sizes on a single curve, and the details fade in once
+// the box is mostly open (or out before it shrinks). The blurb keeps its
+// closed line length while open, so its text never rewraps mid-motion.
+// An ease-in-out with a soft landing: the box can travel 500px or more, and a
+// front-loaded curve makes that read as a jump rather than a glide.
+const MORPH_EASE = "cubic-bezier(0.4, 0, 0.2, 1)";
+const MORPH_OPEN_MS = 600;
+const MORPH_CLOSE_MS = 480;
+const CLOSE_DELAY_MS = 80;
+const DETAILS_FADE_IN_DELAY_MS = 300;
+const DETAILS_FADE_IN_MS = 320;
+const DETAILS_FADE_OUT_MS = 140;
+const CLOSE_TOTAL_MS = CLOSE_DELAY_MS + MORPH_CLOSE_MS;
+
+type Size = { width: number; height: number };
+
+// What the open panel holds fixed from the closed caption: the slot's height,
+// so nothing else on the page moves, and the blurb's width, so it doesn't
+// rewrap.
+type Pinned = { height: number; blurbWidth: number };
+
+const px = (size: Size) => ({
+  width: `${size.width}px`,
+  height: `${size.height}px`,
+});
 
 export default function DailyProfilePanel({
   blurb,
@@ -34,12 +60,13 @@ export default function DailyProfilePanel({
   const [open, setOpen] = useState(false);
   const [ready, setReady] = useState(false);
   const [entered, setEntered] = useState(false);
-  const [detailsMounted, setDetailsMounted] = useState(false);
-  const [detailsVisible, setDetailsVisible] = useState(false);
-  // While the details are showing, the caption keeps its closed height so
-  // nothing else on the page moves; the panel floats out of that slot.
-  const [slotHeight, setSlotHeight] = useState<number | null>(null);
+  // True from the moment it opens until the close motion has finished: the
+  // panel floats out of its slot and the details stay mounted.
+  const [expanded, setExpanded] = useState(false);
+  const [pinned, setPinned] = useState<Pinned | null>(null);
   const shellRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  const blurbRef = useRef<HTMLElement>(null);
   const dialogId = useId();
   const titleId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -47,75 +74,124 @@ export default function DailyProfilePanel({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
   const closeTimerRef = useRef<number | null>(null);
-  const revealTimerRef = useRef<number | null>(null);
+  const morphRef = useRef<Animation | null>(null);
+  const fadeRef = useRef<Animation | null>(null);
+  // Set when opening: the panel's size the open motion starts from.
+  const openFromRef = useRef<Size | null>(null);
   const reducedMotionRef = useRef(false);
-  const detailsMountedRef = useRef(false);
-  detailsMountedRef.current = detailsMounted;
+  const expandedRef = useRef(false);
+  expandedRef.current = expanded;
+  const pinnedRef = useRef<Pinned | null>(null);
+  pinnedRef.current = pinned;
 
-  const clearPanelTimers = useCallback(() => {
+  const clearCloseTimer = useCallback(() => {
     if (closeTimerRef.current !== null) {
       window.clearTimeout(closeTimerRef.current);
       closeTimerRef.current = null;
     }
-
-    if (revealTimerRef.current !== null) {
-      window.clearTimeout(revealTimerRef.current);
-      revealTimerRef.current = null;
-    }
   }, []);
 
-  const closePanel = useCallback(() => {
-    setOpen(false);
-    setDetailsVisible(false);
+  const stopMotion = useCallback(() => {
+    morphRef.current?.cancel();
+    fadeRef.current?.cancel();
+    morphRef.current = null;
+    fadeRef.current = null;
+    if (dialogRef.current) dialogRef.current.style.width = "";
+  }, []);
 
-    if (revealTimerRef.current !== null) {
-      window.clearTimeout(revealTimerRef.current);
-      revealTimerRef.current = null;
-    }
+  const canAnimate = useCallback(
+    () =>
+      !reducedMotionRef.current &&
+      typeof panelRef.current?.animate === "function",
+    [],
+  );
+
+  const closePanel = useCallback(() => {
+    if (!expandedRef.current) return;
+
+    setOpen(false);
 
     const focusTarget = previouslyFocusedRef.current ?? triggerRef.current;
     focusTarget?.focus();
+    clearCloseTimer();
 
     const finishClose = () => {
       closeTimerRef.current = null;
-      setDetailsMounted(false);
-      setSlotHeight(null);
+      setExpanded(false);
+      setPinned(null);
     };
 
+    const panel = panelRef.current;
+    const shell = shellRef.current;
+
     if (reducedMotionRef.current) {
+      stopMotion();
       finishClose();
       return;
     }
 
-    if (closeTimerRef.current !== null) {
-      window.clearTimeout(closeTimerRef.current);
+    if (!panel || !shell || !canAnimate()) {
+      closeTimerRef.current = window.setTimeout(finishClose, CLOSE_TOTAL_MS);
+      return;
     }
 
-    closeTimerRef.current = window.setTimeout(finishClose, DETAILS_EXIT_MS);
-  }, []);
+    // Start from wherever the panel is now (it may still be opening) and end
+    // at the closed caption's size.
+    const rect = panel.getBoundingClientRect();
+    const from = { width: rect.width, height: rect.height };
+    const to = {
+      width: shell.getBoundingClientRect().width,
+      height: pinnedRef.current?.height ?? shell.offsetHeight,
+    };
+    const dialog = dialogRef.current;
+    const dialogOpacity = dialog ? getComputedStyle(dialog).opacity : "1";
+
+    stopMotion();
+
+    if (dialog) {
+      fadeRef.current = dialog.animate(
+        [{ opacity: dialogOpacity }, { opacity: 0 }],
+        { duration: DETAILS_FADE_OUT_MS, easing: "ease-out", fill: "forwards" },
+      );
+    }
+
+    const morph = panel.animate([px(from), px(to)], {
+      duration: MORPH_CLOSE_MS,
+      delay: CLOSE_DELAY_MS,
+      easing: MORPH_EASE,
+      fill: "both",
+    });
+    morphRef.current = morph;
+    // A cancelled close (reopened midway) rejects; nothing to finish then.
+    morph.finished.then(finishClose, () => {});
+  }, [canAnimate, clearCloseTimer, stopMotion]);
 
   const openPanel = useCallback(() => {
-    clearPanelTimers();
+    clearCloseTimer();
     previouslyFocusedRef.current =
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : triggerRef.current;
-    if (shellRef.current && !detailsMountedRef.current) {
-      setSlotHeight(shellRef.current.offsetHeight);
+
+    const shell = shellRef.current;
+    const panel = panelRef.current;
+
+    if (shell && !expandedRef.current) {
+      setPinned({
+        height: shell.offsetHeight,
+        blurbWidth: blurbRef.current?.offsetWidth ?? shell.offsetWidth,
+      });
     }
-    setDetailsMounted(true);
+
+    if (panel && canAnimate()) {
+      const rect = panel.getBoundingClientRect();
+      openFromRef.current = { width: rect.width, height: rect.height };
+    }
+
+    stopMotion();
+    setExpanded(true);
     setOpen(true);
-
-    if (reducedMotionRef.current) {
-      setDetailsVisible(true);
-      return;
-    }
-
-    revealTimerRef.current = window.setTimeout(() => {
-      revealTimerRef.current = null;
-      setDetailsVisible(true);
-    }, DETAILS_OPEN_DELAY_MS);
-  }, [clearPanelTimers]);
+  }, [canAnimate, clearCloseTimer, stopMotion]);
 
   const togglePanel = useCallback(() => {
     if (!ready) return;
@@ -176,9 +252,61 @@ export default function DailyProfilePanel({
   }, [closePanel, open, trapFocus]);
 
   useLayoutEffect(() => {
-    if (!open || !detailsMounted) return;
-    closeRef.current?.focus();
-  }, [detailsMounted, open]);
+    if (!open || !expanded) return;
+    closeRef.current?.focus({ preventScroll: true });
+  }, [expanded, open]);
+
+  // Open motion. Runs after the open layout is in place but before paint, so
+  // the panel's final size can be measured and the motion started from the
+  // closed size without a flash.
+  useLayoutEffect(() => {
+    const from = openFromRef.current;
+    const panel = panelRef.current;
+    if (!open || !expanded || !from || !panel) return;
+    openFromRef.current = null;
+
+    const rect = panel.getBoundingClientRect();
+    const to = { width: rect.width, height: rect.height };
+    const dialog = dialogRef.current;
+
+    // Lay the details out at their final width for the whole motion, so they
+    // don't rewrap as the box grows; the box clips them until it's there.
+    if (dialog) dialog.style.width = `${dialog.offsetWidth}px`;
+
+    const morph = panel.animate([px(from), px(to)], {
+      duration: MORPH_OPEN_MS,
+      easing: MORPH_EASE,
+    });
+    morphRef.current = morph;
+    morph.finished.then(
+      () => {
+        if (morphRef.current === morph) morphRef.current = null;
+        if (dialog) dialog.style.width = "";
+      },
+      () => {},
+    );
+
+    if (dialog) {
+      fadeRef.current = dialog.animate(
+        [
+          { opacity: 0, transform: "translate3d(0, 0.5rem, 0)" },
+          { opacity: 1, transform: "none" },
+        ],
+        {
+          duration: DETAILS_FADE_IN_MS,
+          delay: DETAILS_FADE_IN_DELAY_MS,
+          easing: "cubic-bezier(0.2, 0, 0, 1)",
+          fill: "backwards",
+        },
+      );
+    }
+  }, [expanded, open]);
+
+  // Closed: the panel is back in its slot, at the size the close motion
+  // ended on, so the motion's held end state can go.
+  useLayoutEffect(() => {
+    if (!expanded) stopMotion();
+  }, [expanded, stopMotion]);
 
   useEffect(() => {
     const reducedMotion = window.matchMedia(
@@ -206,15 +334,29 @@ export default function DailyProfilePanel({
     };
   }, []);
 
-  useEffect(() => clearPanelTimers, [clearPanelTimers]);
+  useEffect(
+    () => () => {
+      clearCloseTimer();
+      morphRef.current?.cancel();
+      fadeRef.current?.cancel();
+    },
+    [clearCloseTimer],
+  );
 
   return (
     <div
       ref={shellRef}
       className="daily-profile-shell"
       data-entered={entered}
-      data-floating={detailsMounted}
-      style={slotHeight === null ? undefined : { height: slotHeight }}
+      data-floating={expanded}
+      style={
+        pinned === null
+          ? undefined
+          : ({
+              height: pinned.height,
+              "--daily-blurb-width": `${pinned.blurbWidth}px`,
+            } as CSSProperties)
+      }
       data-open={open}
       data-ready={ready}
     >
@@ -229,11 +371,12 @@ export default function DailyProfilePanel({
       )}
 
       <aside
+        ref={panelRef}
         className="daily-profile-panel"
         data-open={open}
         aria-label="Daily profile"
       >
-        <figure className="daily-profile-blurb">
+        <figure ref={blurbRef} className="daily-profile-blurb">
           <blockquote>{blurb}</blockquote>
         </figure>
 
@@ -251,7 +394,7 @@ export default function DailyProfilePanel({
           </button>
         </div>
 
-        {detailsMounted && (
+        {expanded && (
           <dialog
             ref={dialogRef}
             id={dialogId}
@@ -259,7 +402,6 @@ export default function DailyProfilePanel({
             aria-modal="true"
             aria-hidden={!open}
             aria-labelledby={titleId}
-            data-visible={detailsVisible}
             inert={!open}
             tabIndex={-1}
             className="daily-profile-dialog"
