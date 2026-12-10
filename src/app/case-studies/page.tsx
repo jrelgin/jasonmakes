@@ -8,7 +8,8 @@ import { listCaseStudies } from "../../../lib/data/content";
 
 export const metadata = buildListingMetadata({
   title: "Case Studies | Jason Makes",
-  description: "Case studies showcasing design and development projects",
+  description:
+    "How I've led product and design at Standard Education, Glass, and FullStory: the problem, the decisions, and what changed.",
   path: "/case-studies",
 });
 

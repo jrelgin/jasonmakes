@@ -3,6 +3,7 @@ import Markdoc, { type RenderableTreeNode } from "@markdoc/markdoc";
 
 import config from "../../keystatic.config";
 import { markdocConfig } from "../../src/components/markdoc/config";
+import { SITE_DESCRIPTION } from "../config/site";
 
 const reader = createReader(process.cwd(), config);
 
@@ -21,8 +22,7 @@ export type SiteSettings = {
 // always has sensible values even before anything is edited in Keystatic.
 const FALLBACK_SETTINGS: SiteSettings = {
   siteTitle: "Jason Makes",
-  siteDescription:
-    "Jason Elgin's portfolio featuring articles and case studies about design and development",
+  siteDescription: SITE_DESCRIPTION,
   authorName: "Jason Elgin",
   authorTagline: "Head of Product at Standard Education",
   shareImage: null,
