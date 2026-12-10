@@ -1,7 +1,7 @@
 import { get } from "@vercel/edge-config";
 import OpenAI from "openai";
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions";
-import { kv } from "../kv";
+import { recentTrack } from "../blurb";
 import type { Profile } from "../profile";
 
 // Initialize OpenAI with API key
@@ -9,13 +9,19 @@ const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 });
 
+// OpenAI retires models; override with OPENAI_BLURB_MODEL instead of redeploying.
+// gpt-4-turbo started returning 404 model_not_found in 2026.
+const BLURB_MODEL = process.env.OPENAI_BLURB_MODEL || "gpt-4.1-mini";
+
 // Default prompt if Edge Config isn't available
-const DEFAULT_SYSTEM_PROMPT = `You generate a short, casual, first-person blurb about Jason based on his recent activity.
+const DEFAULT_SYSTEM_PROMPT = `You write a short, casual daily blurb for Jason's homepage, in his own voice.
+Always write in the first person as Jason ("I", "me", "my"); never refer to him by name or as "he".
 Use the provided weather, article reading, and music listening data to create a single sentence (60-80 tokens)
 that feels natural and conversational. Don't use bullet points or lists.`;
 
 /**
- * Generate a blurb about Jason based on his profile data
+ * Generate the first-person daily blurb from the profile data.
+ * Throws on failure so the caller logs it and picks the fallback.
  * @param profile The user profile containing weather, reading, and spotify data
  * @param timeoutMs Timeout in milliseconds (default: 12000ms)
  */
@@ -23,11 +29,11 @@ export async function generateBlurb(
   profile: Profile,
   timeoutMs = 12000,
 ): Promise<string> {
-  try {
-    // Create an AbortController for timeout handling
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  // Create an AbortController for timeout handling
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
+  try {
     // Try to get the system prompt from Edge Config
     let systemPrompt: string;
     try {
@@ -45,12 +51,12 @@ export async function generateBlurb(
     // Extract data for the prompt
     const weather = profile.weather;
     const latestArticle = profile.reading?.articles?.[0];
-    const lastTrack = profile.spotify?.track;
+    const lastTrack = recentTrack(profile.spotify);
 
     // Prepare user message with profile data
     const userMessage: ChatCompletionMessageParam = {
       role: "user",
-      content: `Generate a short, casual one-sentence blurb about Jason based on this data:
+      content: `Write a short, casual one-sentence blurb in the first person, as Jason, based on this data:
       
 Weather: ${weather?.city || "Unknown location"}, ${
         weather?.temperature || "unknown"
@@ -75,13 +81,13 @@ Current date and time: ${new Date().toLocaleString("en-US", {
         timeZone: "America/New_York",
       })}
 
-Create a natural-sounding, casual sentence (max 80 tokens) that mentions these activities.`,
+Create a natural-sounding, casual first-person sentence (max 80 tokens) that mentions these activities.`,
     };
 
     // Call OpenAI chat completions API with timeout
     const response = await openai.chat.completions.create(
       {
-        model: "gpt-4-turbo", // Using GPT-4 Turbo as it's currently the most capable general model
+        model: BLURB_MODEL,
         messages: [
           {
             role: "system",
@@ -95,9 +101,6 @@ Create a natural-sounding, casual sentence (max 80 tokens) that mentions these a
       { signal: controller.signal },
     );
 
-    // Clear the timeout
-    clearTimeout(timeoutId);
-
     // Extract and return the generated blurb
     const generatedBlurb = response.choices[0]?.message?.content?.trim();
 
@@ -107,26 +110,11 @@ Create a natural-sounding, casual sentence (max 80 tokens) that mentions these a
 
     return generatedBlurb;
   } catch (error: unknown) {
-    // Handle timeout or other errors
     if (error instanceof Error && error.name === "AbortError") {
-      console.error("OpenAI request timed out");
-    } else {
-      console.error("Error generating blurb:", error);
+      throw new Error(`OpenAI request timed out after ${timeoutMs}ms`);
     }
-
-    // Try to get the previous blurb as fallback
-    try {
-      const previousBlurb = (await kv.get("blurb")) as string;
-      if (previousBlurb) {
-        return previousBlurb;
-      }
-    } catch (fallbackError) {
-      console.error("Error getting fallback blurb:", fallbackError);
-    }
-
-    // Default fallback if everything fails
-    return `Jason is currently in ${
-      profile.weather?.city || "Atlanta"
-    }, enjoying the day and working on interesting projects.`;
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
   }
 }

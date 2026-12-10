@@ -1,4 +1,5 @@
 import { revalidatePath } from "next/cache";
+import { buildFallbackBlurb } from "../../../../../lib/blurb";
 import { kv } from "../../../../../lib/kv";
 // Import types and dependencies
 import type { Profile } from "../../../../../lib/profile";
@@ -195,19 +196,14 @@ async function createResilientProfile(logger: Logger, timeoutMs = 10000) {
       logger.providerSuccess("spotify");
     } catch (error) {
       logger.providerFailure("spotify", error);
-      // Try again - the spotify provider will handle its own fallbacks
-      try {
-        spotify = await import("../../../../../lib/providers/spotify").then(
-          (module) => module.fetchSpotify(),
-        );
-        logger.info("Successfully used fallback Spotify data from provider");
-      } catch (secondError) {
-        logger.error("Failed even with fallback Spotify data", secondError);
-        // Last resort fallback if everything else fails
-        spotify = {
-          track: null,
-          lastUpdated: new Date().toISOString(),
-        };
+      // Keep the last good track (with its original lastUpdated) so the
+      // panel still shows something and stays honest about its age.
+      spotify = previousProfile?.spotify ?? {
+        track: null,
+        lastUpdated: new Date().toISOString(),
+      };
+      if (previousProfile?.spotify) {
+        logger.info("Keeping previous Spotify data from KV");
       }
     }
 
@@ -303,35 +299,7 @@ export async function GET(req: Request) {
       logger.providerSuccess("openai");
     } catch (error) {
       logger.providerFailure("openai", error);
-
-      // Fallback to a manually constructed blurb if OpenAI fails
-      const w = profile.weather;
-      const latestArticle = profile.reading?.articles?.[0];
-      const lastTrack = profile.spotify?.track;
-
-      blurb = "Jason is currently vibing somewhere on Earth.";
-
-      if (w) {
-        // Guard against null temperature in double fallback scenario
-        const tempDisplay =
-          w.temperature !== null && w.temperature !== undefined
-            ? `${w.temperature}°F`
-            : "";
-        blurb = `Jason is currently in ${w.city}${
-          tempDisplay ? ` where it's ${tempDisplay}` : ""
-        } and ${w.condition.toLowerCase()}`;
-
-        if (latestArticle) {
-          blurb += `, reading about "${latestArticle.title}"`;
-        }
-
-        if (lastTrack) {
-          blurb += `, and was recently listening to "${lastTrack.title}" by ${lastTrack.artist}`;
-        }
-
-        blurb += ".";
-      }
-
+      blurb = buildFallbackBlurb(profile);
       logger.warn("Using fallback blurb generation");
     }
 

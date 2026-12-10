@@ -14,7 +14,8 @@
     "format": "biome format --write .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:ui": "vitest --ui"
+    "test:ui": "vitest --ui",
+    "spotify:auth": "node scripts/spotify-auth.mjs"
   },
   "dependencies": {
     "@keystatic/core": "^0.5.48",
