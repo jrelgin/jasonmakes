@@ -8,7 +8,7 @@ import { getAboutContent, getSiteSettings } from "../../../lib/data/settings";
 export const metadata = buildListingMetadata({
   title: "About | Jason Makes",
   description:
-    "About Jason Elgin, product leader and designer building tools for education, analytics, and creative work.",
+    "I'm Jason Elgin, Head of Product at Standard Education, with over 15 years of turning messy problems into software that works.",
   path: "/about",
 });
 

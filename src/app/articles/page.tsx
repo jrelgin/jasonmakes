@@ -11,7 +11,8 @@ import {
 
 export const metadata = buildListingMetadata({
   title: "Articles | Jason Makes",
-  description: "Articles and thoughts on design, development, and creativity",
+  description:
+    "On product judgment, design craft, and what I learn building the tools I want to use.",
   path: "/articles",
 });
 

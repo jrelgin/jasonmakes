@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "generate:feature-images": "tsx scripts/generate-feature-images.ts",
+    "generate:site-icons": "tsx scripts/generate-site-icons.ts",
     "predev": "tsx scripts/generate-feature-images.ts",
     "dev": "next dev --turbopack",
     "prebuild": "tsx scripts/generate-feature-images.ts",
