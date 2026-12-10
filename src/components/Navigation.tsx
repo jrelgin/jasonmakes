@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
+import FoamLogo from "@/components/foam-logo";
 import ThemeControl from "@/components/theme-control";
 import {
   LEGACY_THEME_STORAGE_KEY,
@@ -240,25 +241,30 @@ export default function Navigation() {
         className="pointer-events-none fixed inset-x-0 top-0 z-50 px-4 pt-4 md:px-10 md:pt-10"
       >
         <div className="relative z-50 flex items-start justify-between gap-3">
-          <Link
-            href="/"
-            aria-label="Jason Makes home"
-            className={cn(
-              "pointer-events-auto flex shrink-0 items-center border p-2 shadow-xl backdrop-blur-sm transition-opacity hover:opacity-90 md:p-3",
-              shouldInvertLogo
-                ? "border-slate-950/15 bg-white/95"
-                : "border-white/15 bg-slate-950/95",
-            )}
-          >
-            <Image
-              src="/images/logo-white.svg"
-              alt="Jason Makes"
-              width={132}
-              height={72}
-              priority
-              className={cn("h-10 w-auto", shouldInvertLogo && "invert")}
-            />
-          </Link>
+          {pathname === "/" ? (
+            // Home only: the logo is the 3D foam float, there to be played with.
+            <FoamLogo />
+          ) : (
+            <Link
+              href="/"
+              aria-label="Jason Makes home"
+              className={cn(
+                "pointer-events-auto flex shrink-0 items-center border p-2 shadow-xl backdrop-blur-sm transition-opacity hover:opacity-90 md:p-3",
+                shouldInvertLogo
+                  ? "border-slate-950/15 bg-white/95"
+                  : "border-white/15 bg-slate-950/95",
+              )}
+            >
+              <Image
+                src="/images/logo-white.svg"
+                alt="Jason Makes"
+                width={132}
+                height={72}
+                priority
+                className={cn("h-10 w-auto", shouldInvertLogo && "invert")}
+              />
+            </Link>
+          )}
 
           <div className="pointer-events-auto flex items-center gap-1 rounded border border-white/15 bg-slate-950/95 p-1 text-xs font-semibold uppercase text-white shadow-xl backdrop-blur-sm sm:text-sm">
             <ul className="hidden items-center md:flex">
