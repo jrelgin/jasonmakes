@@ -44,7 +44,9 @@ The Daily Profile system runs via an hourly cron job (`/api/cron/update-profile`
 
 2. **Readwise Reader Integration** (`lib/providers/readwise.ts`):
    - Requires a Readwise API access token
-   - Fetches Reader articles and forwarded emails tagged with `READWISE_POST_TAG` (defaults to `jasonmakes`)
+   - Auto-selects Reader articles opened in the last 30 days that I've read at least 50% of; an AI screen (`lib/providers/read-screen.ts`) leaves out anything sensitive, and its verdicts are cached in KV (`readwise:screened`) so reads don't flicker
+   - Also includes articles and forwarded emails tagged with `READWISE_POST_TAG` (defaults to `jasonmakes`), unscreened
+   - Anything tagged `READWISE_PRIVATE_TAG` (defaults to `private`) never shows, even if it also has the post tag
    - Extracts title, URL, source, image, summary/excerpt, and date
    - Preserves previous good reading data when the tag is empty or the API fails
 
@@ -57,8 +59,9 @@ The Daily Profile system runs via an hourly cron job (`/api/cron/update-profile`
 
 4. **AI Summary** (`lib/providers/openai.ts`):
    - Generates contextual blurb based on aggregated data
-   - Uses `gpt-4.1-mini` by default; override with `OPENAI_BLURB_MODEL` when OpenAI retires a model
+   - Uses `gpt-6-luna` with reasoning off (`lib/providers/openai-model.ts`) for the blurb and the reads screen; override with `OPENAI_BLURB_MODEL` when OpenAI retires a model. Reasoning models reject `max_tokens` and only take `temperature` with reasoning off
    - Writes in the first person; leaves out music played more than 7 days ago
+   - States the weather, reading and music plainly and doesn't invent links between them; the live prompt is `prompt_blurb_v1` in the `daily-profile-config` Edge Config store, with a fallback kept in step in `lib/providers/openai.ts`
    - On failure the cron writes a plain first-person blurb from the same data (`lib/blurb.ts`)
 
 #### Data Storage Strategy
@@ -123,12 +126,13 @@ KEYSTATIC_GITHUB_CLIENT_SECRET    - GitHub App client secret
 KEYSTATIC_SECRET                  - Session secret for Keystatic auth
 NEXT_PUBLIC_KEYSTATIC_GITHUB_APP_SLUG - GitHub App slug for Keystatic UI
 READWISE_ACCESS_TOKEN             - Readwise API access token
-READWISE_POST_TAG                 - Reader tag for public latest reads (defaults to jasonmakes)
+READWISE_POST_TAG                 - Reader tag that always adds a read to latest reads (defaults to jasonmakes)
+READWISE_PRIVATE_TAG              - Reader tag that hides a read from latest reads (defaults to private)
 SPOTIFY_CLIENT_ID                 - Spotify app credentials
 SPOTIFY_CLIENT_SECRET
 SPOTIFY_REFRESH_TOKEN
 OPENAI_API_KEY                    - OpenAI API key
-OPENAI_BLURB_MODEL                - Optional; blurb model override (defaults to gpt-4.1-mini)
+OPENAI_BLURB_MODEL                - Optional; model override for the blurb and reads screen (defaults to gpt-6-luna)
 ```
 
 ### Local Development

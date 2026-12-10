@@ -3,21 +3,39 @@ import OpenAI from "openai";
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions";
 import { recentTrack } from "../blurb";
 import type { Profile } from "../profile";
+import { BLURB_MODEL, NO_REASONING } from "./openai-model";
 
 // Initialize OpenAI with API key
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 });
 
-// OpenAI retires models; override with OPENAI_BLURB_MODEL instead of redeploying.
-// gpt-4-turbo started returning 404 model_not_found in 2026.
-const BLURB_MODEL = process.env.OPENAI_BLURB_MODEL || "gpt-4.1-mini";
+// Default prompt if Edge Config isn't available. Keep in step with
+// prompt_blurb_v1 in the daily-profile-config Edge Config store.
+const DEFAULT_SYSTEM_PROMPT = `You write the short daily update at the top of Jason's homepage, in his own voice.
 
-// Default prompt if Edge Config isn't available
-const DEFAULT_SYSTEM_PROMPT = `You write a short, casual daily blurb for Jason's homepage, in his own voice.
-Always write in the first person as Jason ("I", "me", "my"); never refer to him by name or as "he".
-Use the provided weather, article reading, and music listening data to create a single sentence (60-80 tokens)
-that feels natural and conversational. Don't use bullet points or lists.`;
+Voice:
+- Always write in the first person, as Jason: "I", "me", "my". Never refer to Jason by name or as "he", "him" or "his".
+- Plain, warm and a little dry, like a quick note to a friend. Clarity first.
+
+What to write:
+- One or two short sentences, 45 words at most.
+- Say what is actually going on: the weather in the city given, what I've been reading, what I've been listening to. Skip anything the data marks as missing.
+- Treat them as separate things. Putting them side by side is fine and usually best.
+
+Don't stretch:
+- Never invent a link between the weather, the reading and the music. No "made me think about", "reminded me of", "inspired", "the same way" or "like that track" comparisons across them.
+- Only connect two items when the link is plain from the data itself, such as a song and an article about the same artist. If the link needs explaining, it isn't one.
+- Don't make up thoughts, feelings, opinions or takeaways I never stated. I read an article; don't say what I concluded from it.
+- No morals or wrap-up lines (nothing like "reminding me that creativity thrives in the cracks").
+- Describe the weather plainly, without metaphors.
+
+Never:
+- Include timestamps, dates or exact times.
+- Use lists or bullet points.
+- Mention being an AI or receiving data.
+- Lean on "currently" or "recently".
+- Use the words "sticky" or "moist".`;
 
 /**
  * Generate the first-person daily blurb from the profile data.
@@ -56,7 +74,7 @@ export async function generateBlurb(
     // Prepare user message with profile data
     const userMessage: ChatCompletionMessageParam = {
       role: "user",
-      content: `Write a short, casual one-sentence blurb in the first person, as Jason, based on this data:
+      content: `Write today's short first-person update, as Jason, from this data:
       
 Weather: ${weather?.city || "Unknown location"}, ${
         weather?.temperature || "unknown"
@@ -81,7 +99,7 @@ Current date and time: ${new Date().toLocaleString("en-US", {
         timeZone: "America/New_York",
       })}
 
-Create a natural-sounding, casual first-person sentence (max 80 tokens) that mentions these activities.`,
+Mention what's here plainly. Don't link the weather, reading and music unless the link is obvious from the data itself.`,
     };
 
     // Call OpenAI chat completions API with timeout
@@ -95,7 +113,8 @@ Create a natural-sounding, casual first-person sentence (max 80 tokens) that men
           } as ChatCompletionMessageParam,
           userMessage,
         ],
-        max_tokens: 100,
+        max_completion_tokens: 120,
+        reasoning_effort: NO_REASONING,
         temperature: 0.7, // Slightly creative but not too random
       },
       { signal: controller.signal },
