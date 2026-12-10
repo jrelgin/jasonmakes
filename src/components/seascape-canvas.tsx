@@ -222,7 +222,6 @@ export function SeascapeCanvas() {
         ctxRef.current ??
         canvas.getContext("2d", {
           alpha: false,
-          willReadFrequently: true,
         });
       if (!ctx) return;
       ctxRef.current = ctx;
@@ -263,7 +262,6 @@ export function SeascapeCanvas() {
       ctxRef.current ??
       canvas.getContext("2d", {
         alpha: false,
-        willReadFrequently: true,
       });
     if (!ctx) return;
     ctxRef.current = ctx;

@@ -25,6 +25,22 @@ function rowDrift(
 }
 
 /** Callback that fires between wave rows. Receives the row index just completed and its animated Y position. */
+/**
+ * Night-scene drawing options (see glitch-source.ts).
+ *
+ * `snapScale` (the canvas's device-pixel scale) draws the cached wave tiles
+ * as whole-device-pixel 1:1 blits, and `recorder` logs the blits of rows up
+ * to `recordThroughRow` so the glitch can rebuild those pixels without
+ * reading the canvas. `skipBase` leaves out the sea gradient when the caller
+ * has already drawn it as part of a merged backdrop.
+ */
+export interface SeaRenderOptions {
+  snapScale?: number;
+  skipBase?: boolean;
+  recorder?: { blits: number[]; blitCount: number };
+  recordThroughRow?: number;
+}
+
 export type InterRowCallback = (
   ctx: CanvasRenderingContext2D,
   rowIndex: number,
@@ -243,8 +259,13 @@ function drawCachedSeigaihaPattern(
   cache: SeaPatternCache,
   interRowCallback?: InterRowCallback,
   loopDuration?: number,
+  options?: SeaRenderOptions,
 ) {
   const { width, height } = dimensions;
+  const snapScale = options?.snapScale;
+  const recorder = options?.recorder;
+  const recordThroughRow = options?.recordThroughRow ?? -1;
+  if (recorder) recorder.blitCount = 0;
 
   for (let rowIndex = 0; rowIndex < cache.rows.length; rowIndex++) {
     const row = cache.rows[rowIndex];
@@ -268,14 +289,30 @@ function drawCachedSeigaihaPattern(
     const normalizedStartX =
       startX - Math.ceil((startX + padding) / row.waveWidth) * row.waveWidth;
 
-    for (let x = normalizedStartX; x < width + padding; x += row.waveWidth) {
-      ctx.drawImage(
-        row.tile,
-        x - row.centerX,
-        animY - row.centerY,
-        row.tileWidth,
-        row.tileHeight,
-      );
+    if (snapScale) {
+      const record = recorder && rowIndex <= recordThroughRow ? recorder : null;
+      const py = Math.round((animY - row.centerY) * snapScale);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      for (let x = normalizedStartX; x < width + padding; x += row.waveWidth) {
+        const px = Math.round((x - row.centerX) * snapScale);
+        ctx.drawImage(row.tile, px, py);
+        if (record) {
+          record.blits[record.blitCount++] = rowIndex;
+          record.blits[record.blitCount++] = px;
+          record.blits[record.blitCount++] = py;
+        }
+      }
+      ctx.setTransform(snapScale, 0, 0, snapScale, 0, 0);
+    } else {
+      for (let x = normalizedStartX; x < width + padding; x += row.waveWidth) {
+        ctx.drawImage(
+          row.tile,
+          x - row.centerX,
+          animY - row.centerY,
+          row.tileWidth,
+          row.tileHeight,
+        );
+      }
     }
 
     if (interRowCallback) {
@@ -406,13 +443,16 @@ export function renderSea(
   interRowCallback?: InterRowCallback,
   cache?: SeaPatternCache | null,
   loopDuration?: number,
+  options?: SeaRenderOptions,
 ) {
   const { width, height } = dimensions;
 
   ctx.save();
 
   if (cache) {
-    ctx.drawImage(cache.baseCanvas, 0, 0, width, height);
+    if (!options?.skipBase) {
+      ctx.drawImage(cache.baseCanvas, 0, 0, width, height);
+    }
     drawCachedSeigaihaPattern(
       ctx,
       dimensions,
@@ -420,6 +460,7 @@ export function renderSea(
       cache,
       interRowCallback,
       loopDuration,
+      options,
     );
     ctx.restore();
     return;

@@ -1,4 +1,5 @@
 import { compositeDotSky, drawNoisyRingSun } from "./dot-sky";
+import { getGlitchSource } from "./glitch-source";
 import { createNoiseGenerators } from "./noise";
 import { InterRowCallback, renderSea } from "./sea";
 import { renderSky } from "./sky";
@@ -22,8 +23,18 @@ export function renderScene(ctx: CanvasRenderingContext2D, state: SceneState) {
   const horizonBaseY = config.horizonRatio * height;
   const skyMode = config.skyMode;
 
+  // Night: sky, moon and sea gradient are static, so they are one pre-merged
+  // backdrop drawn as a 1:1 blit, and the glitch rebuilds its pixels from
+  // that backdrop instead of reading the canvas (see glitch-source.ts).
+  const glitchSource = getGlitchSource(state, ctx);
+  const scale = ctx.getTransform().a || 1;
+
   // Layer 1: Sky background
-  if (state.dotSkyCache) {
+  if (glitchSource) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(glitchSource.backdrop, 0, 0);
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  } else if (state.dotSkyCache) {
     compositeDotSky(ctx, state.dotSkyCache);
 
     if (skyMode !== "day") {
@@ -100,6 +111,7 @@ export function renderScene(ctx: CanvasRenderingContext2D, state: SceneState) {
         time,
         noise2D,
         config.loopDuration,
+        glitchSource,
       );
     };
   }
@@ -117,6 +129,14 @@ export function renderScene(ctx: CanvasRenderingContext2D, state: SceneState) {
     interRowCallback,
     state.seaPatternCache,
     config.loopDuration,
+    glitchSource
+      ? {
+          snapScale: scale,
+          skipBase: true,
+          recorder: glitchSource,
+          recordThroughRow: GLITCH_AFTER_ROW,
+        }
+      : undefined,
   );
 
   // Subtle paper texture overlay

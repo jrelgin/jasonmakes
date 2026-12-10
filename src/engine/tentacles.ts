@@ -715,12 +715,18 @@ function applyEdgeFringe(
 // Main glitch render pass
 // ---------------------------------------------------------------------------
 
+/** Supplies scene pixels for a device-pixel region without a canvas read. */
+export interface RegionSource {
+  read(x: number, y: number, w: number, h: number): ImageData | null;
+}
+
 export function renderGlitchTentacles(
   ctx: CanvasRenderingContext2D,
   state: TentacleGlitchState,
   rawTime: number,
   noise2D: Noise2D,
   loop?: number,
+  source?: RegionSource | null,
 ): void {
   const { mask, maskWidth, maskHeight, x, y, params: p } = state;
   // In loop mode all the stepped counters below (floor(time * n)) wrap cleanly
@@ -767,7 +773,11 @@ export function renderGlitchTentacles(
   }
 
   const pm = getPhysMask(mask, maskWidth, maskHeight, dpr);
-  const imageData = ctx.getImageData(readX, readY, readW, readH);
+  // Prefer pixels rebuilt off-canvas: reading the scene canvas every frame
+  // is very slow in Safari (see glitch-source.ts).
+  const imageData =
+    source?.read(readX, readY, readW, readH) ??
+    ctx.getImageData(readX, readY, readW, readH);
   const data = imageData.data;
 
   applyHorizontalDisplacement(
