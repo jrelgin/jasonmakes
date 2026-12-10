@@ -23,7 +23,7 @@ export default async function HobbyProjectsPage() {
   const [featured, ...rest] = hobbyProjects;
 
   return (
-    <PageShell>
+    <PageShell width="5xl">
       <section className="container mx-auto max-w-5xl px-4 py-16 md:py-24">
         <div className="read-veil">
           <PageHeader

@@ -36,7 +36,7 @@ export default function FeatureImage({
           priority
           sizes={sizes}
           style={{ width: "auto", height: "auto" }}
-          className="max-h-[36rem] max-w-full rounded-xl border border-[var(--u-panel-border)]"
+          className="max-h-[36rem] max-w-full rounded-[6px] border border-[var(--u-panel-border)]"
         />
       </div>
     );
@@ -44,7 +44,7 @@ export default function FeatureImage({
 
   return (
     <div
-      className={`u-rise u-rise-1 relative mt-10 ${ASPECT_CLASS[aspect]} overflow-hidden rounded-xl border border-[var(--u-panel-border)]`}
+      className={`u-rise u-rise-1 relative mt-10 ${ASPECT_CLASS[aspect]} overflow-hidden rounded-[6px] border border-[var(--u-panel-border)]`}
     >
       <Image
         src={src}
