@@ -41,31 +41,8 @@ export default async function AboutPage() {
               <MarkdocContent content={about.body} />
             </div>
           )}
-
-          {settings.socialLinks.length > 0 && (
-            <ul className="u-rise u-rise-2 mt-10 flex flex-wrap gap-x-6 gap-y-2 font-mono text-xs uppercase tracking-wider">
-              {settings.socialLinks.map((item) => (
-                <li key={item.label}>
-                  <a
-                    href={item.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[var(--u-ink-muted)] transition-colors hover:text-[var(--u-accent)]"
-                  >
-                    {item.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
         </div>
       </section>
-
-      <footer className="container mx-auto max-w-4xl px-4 py-10">
-        <p className="font-mono text-xs uppercase tracking-wider text-[var(--u-ink-muted)]">
-          © {new Date().getFullYear()} {settings.authorName}
-        </p>
-      </footer>
     </PageShell>
   );
 }

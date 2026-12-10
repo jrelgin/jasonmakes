@@ -56,8 +56,16 @@
      reliably above the page background, instead of depending on body-background
      propagating to the canvas (which silently breaks if html ever gets a bg). */
   isolation: isolate;
-  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  /* SiteShell pads the top by 7rem (pt-28) to clear the nav; subtract it so a
+     short page still ends with its footer at the bottom of the viewport. */
+  min-height: calc(100dvh - 7rem);
   color: var(--u-ink);
+}
+
+.page-shell__content {
+  flex: 1 0 auto;
 }
 
 .sea-backdrop {
@@ -74,13 +82,19 @@
   );
 }
 
-.sea-backdrop__swell {
+/* Footer: the distant swells, then copyright + social links set in the water. */
+.site-footer {
+  position: relative;
+  padding-top: clamp(5.5rem, 4rem + 6vw, 9.5rem);
+  padding-bottom: 2.25rem;
+}
+
+.site-footer__swell {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset: 0;
   width: 100%;
-  height: 42vh;
+  height: 100%;
+  z-index: -1;
 }
 
 /* =========================================================================
@@ -133,20 +147,21 @@
 .frost-panel {
   background: var(--u-panel);
   border: 1px solid var(--u-panel-border);
-  border-radius: 10px;
+  border-radius: 6px;
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
 }
 
-/* Soft reading sheet — a faint, blurred ground that lifts text off the
- * atmospheric wave backdrop so long copy stays comfortably legible while the
- * sea still shows through the page margins. */
+/* Reading sheet — the inner pages' content panel. Same glass as the homepage
+ * panels (.home-glass, .daily-profile-panel in globals.css): hairline border,
+ * 6px radius, frosted ground, no shadow, so every surface on the site reads as
+ * one family. Only the padding is roomier, for long-form copy. */
 .read-veil {
-  border-radius: 20px;
-  background: color-mix(in srgb, var(--u-bg-1) 74%, transparent);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  box-shadow: 0 24px 70px -48px rgba(0, 0, 0, 0.55);
+  border: 1px solid var(--home-glass-border);
+  border-radius: 6px;
+  background: var(--home-glass);
+  -webkit-backdrop-filter: blur(14px) saturate(1.1);
+  backdrop-filter: blur(14px) saturate(1.1);
   padding: clamp(1.5rem, 1rem + 3.2vw, 3rem);
 }
 
@@ -238,7 +253,7 @@
   aspect-ratio: 1 / 1;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--u-panel-border) 42%, transparent);
-  border-radius: 12px;
+  border-radius: 6px;
 }
 
 li:last-child > .index-row {
@@ -389,7 +404,7 @@ li:last-child > .index-row {
   width: 100%;
   height: auto;
   border: 1px solid var(--u-panel-border);
-  border-radius: 8px;
+  border-radius: 6px;
   background: var(--u-panel);
 }
 
@@ -414,7 +429,7 @@ li:last-child > .index-row {
 .ink-prose pre {
   background: var(--u-panel);
   border: 1px solid var(--u-hairline);
-  border-radius: 8px;
+  border-radius: 6px;
   padding: 1rem 1.1rem;
   overflow-x: auto;
 }
@@ -453,7 +468,7 @@ li:last-child > .index-row {
   margin: 2em 0;
   padding: 1rem 1.25rem;
   border-left: 3px solid var(--callout-accent);
-  border-radius: 8px;
+  border-radius: 6px;
   background: color-mix(in srgb, var(--callout-accent) 10%, var(--u-panel));
 }
 
@@ -488,7 +503,7 @@ li:last-child > .index-row {
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border: 1px solid var(--u-panel-border);
-  border-radius: 8px;
+  border-radius: 6px;
   background: var(--u-panel);
 }
 

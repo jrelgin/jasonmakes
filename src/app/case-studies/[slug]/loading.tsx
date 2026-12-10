@@ -3,7 +3,7 @@ export default function CaseStudyLoading() {
     <article className="max-w-3xl mx-auto py-8 px-4 animate-pulse">
       <header className="mb-8">
         {/* Feature image skeleton */}
-        <div className="mb-6 aspect-video relative rounded-lg overflow-hidden bg-gray-200 dark:bg-gray-700" />
+        <div className="mb-6 aspect-video relative rounded-[6px] overflow-hidden bg-gray-200 dark:bg-gray-700" />
 
         {/* Title skeleton */}
         <div className="h-10 bg-gray-200 dark:bg-gray-700 rounded w-3/4 mb-4" />

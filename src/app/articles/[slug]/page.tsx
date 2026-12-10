@@ -73,7 +73,7 @@ export default async function Page({ params }: Params) {
   const formattedDate = formatPublishDate(article.publishDate);
 
   return (
-    <PageShell>
+    <PageShell width="3xl">
       <JsonLd data={jsonLd} />
       <article className="container mx-auto max-w-3xl px-4 py-16 md:py-24">
         <div className="read-veil">
