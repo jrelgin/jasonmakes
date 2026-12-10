@@ -61,7 +61,7 @@ The Daily Profile system runs via an hourly cron job (`/api/cron/update-profile`
    - Generates contextual blurb based on aggregated data
    - Uses `gpt-6-luna` with reasoning off (`lib/providers/openai-model.ts`) for the blurb and the reads screen; override with `OPENAI_BLURB_MODEL` when OpenAI retires a model. Reasoning models reject `max_tokens` and only take `temperature` with reasoning off
    - Writes in the first person; leaves out music played more than 7 days ago
-   - States the weather, reading and music plainly and doesn't invent links between them; the live prompt is `prompt_blurb_v1` in the `daily-profile-config` Edge Config store, with a fallback kept in step in `lib/providers/openai.ts`
+   - Reads like a casual note: picks two of weather, reading and music, rounds temperatures, rewords headlines, and never invents links between them. The code rotates what the note opens with and passes in the last blurb so wording varies. The live prompt is `prompt_blurb_v1` in the `daily-profile-config` Edge Config store, with a fallback kept in step in `lib/providers/openai.ts`
    - On failure the cron writes a plain first-person blurb from the same data (`lib/blurb.ts`)
 
 #### Data Storage Strategy
