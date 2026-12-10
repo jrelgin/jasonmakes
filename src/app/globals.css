@@ -127,12 +127,349 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-.daily-profile-shell {
+/* =========================================================================
+ * Homepage overlay: intro, latest work and the daily current over the art.
+ * Hierarchy: the intro is the headline (glass), the latest work is navigation
+ * (the nav plate's material by day, frost-panel navy by night), and the daily
+ * current is a caption to the scene (glass, small italic). All of it stays on
+ * the first screen. Design source: the "Jason Makes homepage" canvas, option A.
+ * ========================================================================= */
+:root[data-theme="hokusai"] {
+  --home-glass: rgba(248, 245, 238, 0.9);
+  --home-glass-border: rgba(14, 27, 48, 0.12);
+  --home-card: #17191e;
+  --home-card-ink: #ece9e2;
+  --home-card-dim: rgba(236, 233, 226, 0.66);
+  --home-card-line: rgba(255, 255, 255, 0.12);
+  --home-card-hover: rgba(255, 255, 255, 0.06);
+  --home-card-border: transparent;
+  --home-card-radius: 4px;
+  --home-card-shadow: 0 3px 4px rgba(10, 22, 48, 0.3);
+  --home-card-blur: none;
+  --home-wave-ground: #23262c;
+  --home-wave-line: rgba(236, 233, 226, 0.22);
+}
+
+:root[data-theme="twilight"],
+:root.dark {
+  --home-glass: rgba(9, 16, 31, 0.82);
+  --home-glass-border: rgba(232, 173, 106, 0.2);
+  --home-card: rgba(14, 24, 42, 0.86);
+  --home-card-ink: #f2e7d0;
+  --home-card-dim: #8893a8;
+  --home-card-line: rgba(242, 231, 208, 0.12);
+  --home-card-hover: rgba(242, 231, 208, 0.05);
+  --home-card-border: rgba(232, 173, 106, 0.22);
+  --home-card-radius: 6px;
+  --home-card-shadow: none;
+  --home-card-blur: blur(10px);
+  --home-wave-ground: #121d33;
+  --home-wave-line: rgba(232, 173, 106, 0.34);
+}
+
+/* Phone: intro under the header, latest + caption stacked at the bottom. */
+.home-overlay {
+  --home-inset: 1rem;
   position: fixed;
-  right: clamp(1rem, 3vw, 2.5rem);
-  bottom: max(clamp(1rem, 4vh, 2.25rem), env(safe-area-inset-bottom));
+  inset: 0;
   z-index: 40;
-  width: min(30rem, calc(100vw - 2rem));
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: "intro" "." "latest" "current";
+  row-gap: 0.625rem;
+  padding: 5.5rem var(--home-inset)
+    max(var(--home-inset), env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+
+.home-intro {
+  grid-area: intro;
+}
+
+.home-latest {
+  grid-area: latest;
+}
+
+.home-current {
+  grid-area: current;
+  align-self: end;
+  min-width: 0;
+}
+
+.home-intro,
+.home-latest {
+  pointer-events: auto;
+  animation: home-rise 1100ms cubic-bezier(0.19, 1, 0.22, 1) both;
+  transition: opacity 320ms ease, visibility 0s linear 0s;
+}
+
+.home-latest {
+  animation-delay: 120ms;
+}
+
+@keyframes home-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+}
+
+/* While the daily-current details are open, the rest steps back. */
+.home-overlay:has(.daily-profile-shell[data-open="true"]) .home-intro,
+.home-overlay:has(.daily-profile-shell[data-open="true"]) .home-latest {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 320ms ease, visibility 0s linear 320ms;
+}
+
+.home-glass {
+  border: 1px solid var(--home-glass-border);
+  border-radius: 6px;
+  background: var(--home-glass);
+  -webkit-backdrop-filter: blur(14px) saturate(1.1);
+  backdrop-filter: blur(14px) saturate(1.1);
+}
+
+/* Intro ------------------------------------------------------------------- */
+.home-intro {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.25rem 1.25rem 1.125rem;
+}
+
+/* Gloock, sized to the panel so the designed line breaks always fit: the
+   longest line is about 9.4em wide on phones ("Standard Education.") and
+   13.4em on wider screens ("I'm Jason Elgin. I lead product"). */
+.home-intro__title {
+  margin: 0;
+  font-family: var(--font-gloock), serif;
+  font-size: min(1.875rem, 100cqi / 9.8);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  color: var(--u-ink-strong);
+}
+
+.home-intro__sub {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  color: var(--u-ink-muted);
+}
+
+.br-wide {
+  display: none;
+}
+
+/* Latest ------------------------------------------------------------------ */
+.home-latest {
+  box-sizing: border-box;
+  padding: 0.25rem;
+  border: 1px solid var(--home-card-border);
+  border-radius: var(--home-card-radius);
+  background: var(--home-card);
+  box-shadow: var(--home-card-shadow);
+  color: var(--home-card-ink);
+  -webkit-backdrop-filter: var(--home-card-blur);
+  backdrop-filter: var(--home-card-blur);
+}
+
+.home-latest__heading {
+  margin: 0;
+  padding: 0.5rem 0.75rem 0.375rem;
+  font-family: var(--font-instrument), sans-serif;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--home-card-dim);
+}
+
+.home-latest__list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-latest__list > li {
+  min-width: 0;
+  border-top: 1px solid var(--home-card-line);
+}
+
+.home-latest__item {
+  display: flex;
+  height: 100%;
+  box-sizing: border-box;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: 3px;
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 180ms ease;
+}
+
+.home-latest__item:hover {
+  background: var(--home-card-hover);
+}
+
+.home-latest__item:focus-visible {
+  outline: 2px solid var(--home-card-ink);
+  outline-offset: -2px;
+}
+
+.home-latest__media {
+  position: relative;
+  display: none;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  border-radius: 2px;
+  background: var(--home-card-line);
+}
+
+.home-latest__image {
+  object-fit: cover;
+  transition: transform 700ms cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+.home-latest__item:hover .home-latest__image {
+  transform: scale(1.04);
+}
+
+/* Stand-in for entries without a feature image: overlapping wave scales
+   (seigaiha), the same motif the seascape is built from. */
+.home-latest__wave {
+  position: absolute;
+  inset: 0;
+  --scale: radial-gradient(
+    circle at 50% 100%,
+    var(--home-wave-ground) 0 3px,
+    var(--home-wave-line) 3px 4px,
+    var(--home-wave-ground) 4px 8px,
+    var(--home-wave-line) 8px 9px,
+    var(--home-wave-ground) 9px 13px,
+    var(--home-wave-line) 13px 14px,
+    transparent 14px
+  );
+  background: var(--scale) 0 0 / 28px 14px, var(--scale) 14px 7px / 28px 14px,
+    var(--home-wave-ground);
+}
+
+.home-latest__text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.home-latest__title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.home-latest__meta {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.6875rem;
+  color: var(--home-card-dim);
+}
+
+/* Tablet and up: three across with images; the heading is for screen readers. */
+@media (min-width: 768px) {
+  .home-overlay {
+    --home-inset: 2.5rem;
+    row-gap: 0.75rem;
+    padding-top: 7.5rem;
+  }
+
+  .home-intro {
+    gap: 0.875rem;
+    padding: 1.75rem 1.75rem 1.625rem;
+  }
+
+  .home-intro__title {
+    font-size: min(2.875rem, 100cqi / 13.8);
+    line-height: 1.08;
+  }
+
+  .home-intro__sub {
+    font-size: 1.125rem;
+  }
+
+  .br-wide {
+    display: inline;
+  }
+
+  .br-narrow {
+    display: none;
+  }
+
+  .home-latest__heading {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .home-latest__list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px;
+  }
+
+  .home-latest__list > li {
+    border-top: 0;
+  }
+
+  .home-latest__item {
+    padding: 0.5rem 0.5rem 0.75rem;
+  }
+
+  .home-latest__media {
+    display: block;
+  }
+
+  .home-latest__text {
+    gap: 0.25rem;
+    padding: 0 0.25rem;
+  }
+}
+
+/* Desktop: intro and latest in a column bottom-left, caption bottom-right. */
+@media (min-width: 1024px) {
+  .home-overlay {
+    grid-template-columns:
+      minmax(0, 45rem) minmax(2.5rem, 1fr)
+      clamp(18.75rem, 28vw, 25rem);
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    grid-template-areas: ". . ." "intro . current" "latest . current";
+    padding-top: 2.5rem;
+  }
+
+  .home-intro {
+    padding: 2rem 2.25rem 1.875rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-intro,
+  .home-latest {
+    animation: none;
+  }
+
+  .home-latest__image {
+    transition: none;
+  }
+}
+
+.daily-profile-shell {
+  position: relative;
+  width: 100%;
   color: var(--u-ink);
   filter: blur(5px) saturate(0.92);
   opacity: 0;
@@ -154,9 +491,14 @@ body {
   transition: filter 220ms ease, width 640ms cubic-bezier(0.19, 1, 0.22, 1);
 }
 
+/* Open: the caption lifts out of the overlay grid and grows into the details
+   panel, anchored to the same bottom-right corner it sits in when closed. */
 .daily-profile-shell[data-open="true"] {
+  position: fixed;
+  right: var(--home-inset, 1rem);
+  bottom: max(var(--home-inset, 1rem), env(safe-area-inset-bottom));
   z-index: 70;
-  width: min(52rem, calc(100vw - 3rem));
+  width: min(52rem, calc(100vw - 2 * var(--home-inset, 1rem)));
 }
 
 .daily-profile-backdrop {
@@ -179,107 +521,41 @@ body {
   overflow: hidden;
   isolation: isolate;
   pointer-events: auto;
-  border: 1px solid color-mix(in srgb, var(--u-panel-border) 48%, transparent);
-  border-radius: 8px;
-  background: linear-gradient(
-      145deg,
-      color-mix(in srgb, var(--u-panel) 58%, transparent) 0%,
-      color-mix(in srgb, var(--u-panel) 44%, transparent) 52%,
-      color-mix(in srgb, var(--u-bg-1) 30%, transparent) 100%
-    ), color-mix(in srgb, white 18%, transparent);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.46), inset 0 -28px 42px -36px
-    color-mix(in srgb, var(--u-accent) 34%, black), 0 26px 80px -42px
-    rgba(0, 0, 0, 0.62);
-  -webkit-backdrop-filter: blur(9px) saturate(1.08);
-  backdrop-filter: blur(9px) saturate(1.08);
+  border: 1px solid var(--home-glass-border);
+  border-radius: 6px;
+  background: var(--home-glass);
+  -webkit-backdrop-filter: blur(14px) saturate(1.1);
+  backdrop-filter: blur(14px) saturate(1.1);
   transition: max-height 640ms cubic-bezier(0.19, 1, 0.22, 1);
-}
-
-:root[data-theme="hokusai"] .daily-profile-panel {
-  border-color: color-mix(in srgb, var(--u-panel-border) 92%, transparent);
-  background: linear-gradient(
-      145deg,
-      color-mix(in srgb, var(--u-panel) 100%, transparent) 0%,
-      color-mix(in srgb, var(--u-panel) 100%, transparent) 52%,
-      color-mix(in srgb, var(--u-bg-1) 94%, transparent) 100%
-    ), color-mix(in srgb, white 62%, transparent);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.48), inset 0 -30px 54px -36px
-    color-mix(in srgb, var(--u-accent) 35%, black), 0 30px 96px -42px
-    rgba(0, 0, 0, 0.66);
 }
 
 .daily-profile-panel[data-open="true"] {
   max-height: calc(100dvh - 8rem);
 }
 
-.daily-profile-panel::before {
-  position: absolute;
-  inset: 0;
-  content: "";
-  background: repeating-linear-gradient(
-      112deg,
-      transparent 0 18px,
-      color-mix(in srgb, var(--u-wave-line) 20%, transparent) 18px 19px,
-      transparent 19px 32px
-    ),
-    linear-gradient(
-      105deg,
-      rgba(255, 255, 255, 0.18),
-      transparent 28%,
-      rgba(255, 255, 255, 0.07) 62%,
-      transparent
-    );
-  mix-blend-mode: soft-light;
-  opacity: 0.58;
-  pointer-events: none;
-}
-
-.daily-profile-panel::after {
-  position: absolute;
-  inset: 1px;
-  content: "";
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 7px;
-  pointer-events: none;
-}
-
-.daily-profile-glass-line {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 4px;
-  background: linear-gradient(
-    180deg,
-    transparent,
-    color-mix(in srgb, var(--u-accent) 56%, white),
-    transparent
-  );
-  opacity: 0.74;
-  pointer-events: none;
-}
-
 .daily-profile-blurb {
   position: relative;
   z-index: 1;
-  padding: clamp(1rem, 0.8rem + 1vw, 1.45rem)
-    clamp(1.1rem, 0.9rem + 1vw, 1.65rem) 0.8rem;
+  margin: 0;
+  padding: 1.25rem 1.375rem 0.25rem;
 }
 
 .daily-profile-blurb blockquote {
+  margin: 0;
   font-family: var(--font-instrument-serif), serif;
-  font-size: clamp(1.32rem, 1.06rem + 0.9vw, 1.9rem);
+  font-size: clamp(1.0625rem, 0.85rem + 0.4vw, 1.25rem);
   font-style: italic;
-  line-height: 1.18;
+  line-height: 1.35;
   color: var(--u-ink-strong);
-  text-wrap: balance;
+  text-wrap: pretty;
 }
 
 .daily-profile-actions {
   position: relative;
   z-index: 1;
   display: flex;
-  justify-content: flex-end;
-  padding: 0 clamp(1.1rem, 0.9rem + 1vw, 1.65rem)
-    clamp(0.9rem, 0.8rem + 0.5vw, 1.15rem);
+  justify-content: flex-start;
+  padding: 0 1.375rem 0.5rem;
 }
 
 .daily-profile-close {
@@ -302,23 +578,23 @@ body {
 
 .daily-profile-trigger {
   display: inline-flex;
+  min-height: 2rem;
   align-items: center;
   border: 0;
   background: transparent;
-  color: var(--u-ink-strong);
+  color: var(--u-ink-muted);
   cursor: pointer;
-  font-family: var(--font-instrument-serif), serif;
-  font-size: 1rem;
-  font-style: italic;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.75rem;
   font-weight: 400;
   letter-spacing: 0;
   line-height: 1.2;
-  padding: 0.2rem 0 0.18rem;
-  text-align: right;
+  padding: 0;
+  text-align: left;
   text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--u-accent) 48%, transparent);
+  text-decoration-color: transparent;
   text-decoration-thickness: 1px;
-  text-underline-offset: 0.23em;
+  text-underline-offset: 0.3em;
   transition: color 180ms ease, text-decoration-color 180ms ease;
 }
 
@@ -329,8 +605,8 @@ body {
 }
 
 .daily-profile-trigger:hover {
-  color: var(--u-accent-strong);
-  text-decoration-color: color-mix(in srgb, var(--u-accent) 82%, white);
+  color: var(--u-ink-strong);
+  text-decoration-color: currentColor;
 }
 
 .daily-profile-trigger:disabled {
@@ -694,17 +970,6 @@ body {
 }
 
 @media (max-width: 767px) {
-  .daily-profile-shell {
-    right: 1rem;
-    bottom: max(1rem, env(safe-area-inset-bottom));
-    left: 1rem;
-    width: auto;
-  }
-
-  .daily-profile-shell[data-open="true"] {
-    width: auto;
-  }
-
   .daily-profile-panel,
   .daily-profile-panel[data-open="true"] {
     width: 100%;
@@ -723,16 +988,16 @@ body {
     -webkit-overflow-scrolling: touch;
   }
 
+  .daily-profile-blurb {
+    padding: 0.875rem 1.125rem 0.125rem;
+  }
+
   .daily-profile-blurb blockquote {
-    font-size: clamp(1.18rem, 1rem + 2vw, 1.5rem);
+    font-size: 1rem;
   }
 
   .daily-profile-actions {
-    justify-content: flex-end;
-  }
-
-  .daily-profile-trigger {
-    justify-content: flex-end;
+    padding: 0 1.125rem 0.375rem;
   }
 
   .daily-profile-dialog {

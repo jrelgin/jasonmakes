@@ -54,26 +54,29 @@ describe("Keystatic content loader", () => {
     expect(caseStudy?.outcomes.length).toBeGreaterThan(0);
   });
 
-  it("lists hobby projects by sort order", async () => {
+  it("lists hobby projects by sort order, then newest first", async () => {
     const hobbyProjects = await listHobbyProjects();
-    expect(hobbyProjects.map((hobbyProject) => hobbyProject.slug)).toEqual([
-      "boulevard-run",
-      "paper-route",
-      "jason-makes",
-      "kol",
-      "freewriter",
-      "pixoo-timer",
-      "little-broomstick-tales",
-      "feedly-sync",
-      "inkscribe",
-    ]);
+    expect(hobbyProjects.length).toBeGreaterThan(0);
+
+    for (let i = 1; i < hobbyProjects.length; i++) {
+      const prev = hobbyProjects[i - 1];
+      const next = hobbyProjects[i];
+
+      if (prev.sortOrder !== null && next.sortOrder !== null) {
+        expect(prev.sortOrder).toBeLessThanOrEqual(next.sortOrder);
+      } else if (prev.sortOrder === null) {
+        // Unordered items only ever follow other unordered items.
+        expect(next.sortOrder).toBeNull();
+        expect(prev.publishDate >= next.publishDate).toBe(true);
+      }
+    }
   });
 
   it("reads hobby project metadata", async () => {
     const hobbyProject = await getHobbyProject("paper-route");
     expect(hobbyProject).not.toBeNull();
     expect(hobbyProject?.projectType).toBe("Reading system");
-    expect(hobbyProject?.liveUrl).toBe("https://paper-route-dusky.vercel.app");
+    expect(hobbyProject?.liveUrl).toBe("https://paper.jasonmakes.co");
     expect(hobbyProject?.highlights.length).toBeGreaterThan(0);
   });
 });

@@ -9,7 +9,7 @@ import type { Weather } from "#lib/providers/weather";
 import DailyProfilePanel from "./DailyProfilePanel";
 
 const BLURB_FALLBACK =
-  "Jason is somewhere near the surface today, making sense of what is moving around him.";
+  "I'm somewhere near the surface today, making sense of what's moving around me.";
 
 async function readBlurb(): Promise<string> {
   try {
@@ -218,10 +218,10 @@ export default async function DailyProfileOverlay() {
     <DailyProfilePanel blurb={blurb}>
       <div className="daily-profile-explainer">
         <p>
-          This panel runs on its own (which is why it's in third person). What
-          you see is made up of the last track I played on Spotify, the weather
-          in my city, and what I'm currently reading in my news feed, updated
-          hourly. The short dispatch above is generated from these same signals.
+          This panel runs on its own. What you see is made up of the last track
+          I played on Spotify, the weather in my city, and what I'm currently
+          reading in my news feed, updated hourly. The short dispatch above is
+          written by an AI from these same signals, in my voice.
         </p>
       </div>
 

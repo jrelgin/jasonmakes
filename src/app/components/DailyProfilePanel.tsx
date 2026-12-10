@@ -220,7 +220,6 @@ export default function DailyProfilePanel({
         data-open={open}
         aria-label="Daily profile"
       >
-        <div className="daily-profile-glass-line" aria-hidden="true" />
         <figure className="daily-profile-blurb">
           <blockquote>{blurb}</blockquote>
         </figure>
