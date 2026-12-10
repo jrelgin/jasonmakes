@@ -202,7 +202,6 @@ body {
 .home-latest {
   pointer-events: auto;
   animation: home-rise 1100ms cubic-bezier(0.19, 1, 0.22, 1) both;
-  transition: opacity 320ms ease, visibility 0s linear 0s;
 }
 
 .home-latest {
@@ -214,14 +213,6 @@ body {
     opacity: 0;
     transform: translate3d(0, 18px, 0);
   }
-}
-
-/* While the daily-current details are open, the rest steps back. */
-.home-overlay:has(.daily-profile-shell[data-open="true"]) .home-intro,
-.home-overlay:has(.daily-profile-shell[data-open="true"]) .home-latest {
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 320ms ease, visibility 0s linear 320ms;
 }
 
 .home-glass {
@@ -259,6 +250,21 @@ body {
   font-size: 0.9375rem;
   line-height: 1.4;
   color: var(--u-ink-muted);
+}
+
+.home-intro__more {
+  color: var(--u-ink-strong);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  white-space: nowrap;
+  transition: text-decoration-color 160ms ease;
+}
+
+.home-intro__more:hover,
+.home-intro__more:focus-visible {
+  text-decoration-color: currentColor;
 }
 
 .br-wide {
@@ -491,13 +497,25 @@ body {
   transition: filter 220ms ease, width 640ms cubic-bezier(0.19, 1, 0.22, 1);
 }
 
-/* Open: the caption lifts out of the overlay grid and grows into the details
-   panel, anchored to the same bottom-right corner it sits in when closed. */
-.daily-profile-shell[data-open="true"] {
-  position: fixed;
-  right: var(--home-inset, 1rem);
-  bottom: max(var(--home-inset, 1rem), env(safe-area-inset-bottom));
+/* Open: the caption's slot keeps its closed height (set inline), so the rest
+   of the page stays put. The panel floats out of that slot, anchored to its
+   bottom-right corner, and grows over the page. It stays floating until the
+   close animation has finished, then drops back into the slot. */
+.daily-profile-shell[data-floating="true"] {
   z-index: 70;
+  filter: none;
+}
+
+.daily-profile-shell[data-floating="true"] .daily-profile-panel {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  transition: max-height 640ms cubic-bezier(0.19, 1, 0.22, 1), width 640ms
+    cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+.daily-profile-shell[data-open="true"] .daily-profile-panel {
   width: min(52rem, calc(100vw - 2 * var(--home-inset, 1rem)));
 }
 
@@ -1039,6 +1057,18 @@ body {
 
   .daily-profile-reads small {
     white-space: normal;
+  }
+}
+
+/* Short phones: a long blurb would push the caption past the bottom of the
+   screen, so the closed caption shows three lines; opening it shows the rest. */
+@media (max-width: 767px) and (max-height: 700px) {
+  .daily-profile-shell:not([data-open="true"]) .daily-profile-blurb blockquote {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
   }
 }
 
