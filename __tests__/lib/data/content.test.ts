@@ -40,6 +40,7 @@ describe("Keystatic content loader", () => {
   it("lists real case studies by sort order", async () => {
     const caseStudies = await listCaseStudies();
     expect(caseStudies.map((caseStudy) => caseStudy.slug)).toEqual([
+      "standard-education-fte-optimizer",
       "standard-education-scale",
       "glass-exports",
       "fullstory-at-mentions",

@@ -3,6 +3,7 @@ title: "Districts Buy, Buildings Use: Building a School Funding Tool"
 status: published
 excerpt: "A Georgia school funding tool that became a working list for the school teams who decide which kids get extra help. Along the way, it built the data foundation for the student-support work I'd paused to make room for it."
 publishDate: 2026-12-11
+heroImage: /images/case-studies/standard-education-fte-optimizer/heroImage.webp
 client: Standard Education
 role: Head of Product
 scope: "Rules research, customer discovery, product design, working prototype, front-end build, rollout, post-launch research"
@@ -33,9 +34,13 @@ The state rules lived across several documents and interact in ways that are eas
 
 The data came from around a dozen sources on different schedules, some synced nightly and some uploaded whenever a testing window closed. Mistakes cut both ways. Miss a student and they lose support along with the funding. Flag students who don't qualify and the district carries that into a state audit. And it all had to be trustworthy by the first week of October.
 
+{% imageWithCaption src="/images/case-studies/standard-education-fte-optimizer/03-source-checklist.webp" alt="Coverage checklist showing which grades and programs can be evaluated with the available files." caption="A missing upload changes who the tool can see. In this fictional district, a coordinator can trace the gap for the youngest students to the missing GKIDS Readiness file." /%}
+
 ## Getting The Rules Right First
 
 I spent the first couple of months more on rules than on screens. I turned the state guidance into a full eligibility rule map, plus a simpler diagram that walked one student from daily services to dollars and showed where funding leaks. Both matched the criteria file the district's own team had built on every automated rule we checked, and the open questions went back to the district.
+
+{% imageWithCaption src="/images/case-studies/standard-education-fte-optimizer/student-rule-walkthrough.webp" alt="Three cards from the original FigJam board follow Maya from a reading support block to the course code on her schedule." caption="I used Maya, a fourth grader in the worked example, to explain the funding rule. Her reading support stays exactly the same. What the state sees depends on how that period appears on her schedule." /%}
 
 Then I built a working version on the district's real data, with a coverage page showing which sources were loaded, how fresh each one was, and which programs couldn't be calculated yet. We also stopped calling the headline figure "recovered" funding and called it "identified funding opportunity." The tool could show who looked eligible. It couldn't promise money.
 
@@ -51,6 +56,8 @@ That district leader saw the connection right away. I was heads-down in the fund
 
 In July I walked six district leaders through the prototype. The district totals were useful context, but the student panel is where the conversation went. Click any student and you see every factor we checked, their score against each threshold, and the file and testing window behind each result. That's what a coordinator needs to defend a recode if the state asks why.
 
+{% imageWithCaption src="/images/case-studies/standard-education-fte-optimizer/06-eligibility-evidence.webp" alt="A student evidence panel with two qualifying reading scores, their thresholds, and a third assessment that earned no point." caption="Two reading assessments earn a point apiece. Open the MAP result and you can see which testing window and source file supplied it. The third assessment stays visible so the reviewer can account for it, too." /%}
+
 District leadership also gave us our most important scope call: stay with EIP and REP, and leave special education and gifted for later. Those programs have formal identification and dedicated staff watching the funding. EIP and REP are re-identified every year from current data, so that's where students slip through.
 
 ## The Building-Level Surprise
@@ -59,17 +66,21 @@ The tool went to production in early August. The district wanted to roll it out 
 
 Then I went to the people who do the work, in the schools themselves (districts call them buildings). I ran sessions with an elementary assistant principal who used to teach EIP and a middle school assistant principal who runs REP identification for her building, and in September I sat down with teams at four schools in a single day.
 
-It reframed the product. I had built for the district's job, which is sizing funding. School teams have a different job. Before the first weeks of school, they decide which students to schedule into support, grade by grade and subject by subject, and the dollar figure is noise. The middle school assistant principal told us her starting question is who the students are and what support they need. She works it in a spreadsheet from June through October while her roster shifts by 100 to 150 students.
+It reframed the product. I had built for the district's job, which is sizing funding. School teams have a different job. Before the first weeks of school, they decide which students to schedule into support, grade by grade and subject by subject, and the dollar figure is noise. The middle school assistant principal told us her starting question is who the students are and what support they need. She works it in a spreadsheet from June through October while students move in and out of her roster.
 
 > "I don't have to go here, here, here, here and try to find and hope I didn't overlap somebody." - A middle school administrator, on seeing every student's data in one place
 
 The requests were the same everywhere. Show every student, not only the flagged ones, because a teacher might know the second data point a student is missing. Let us export. Flag students with disabilities and English learners so we don't chase kids who can't be double-served in the same subject. The sessions also surfaced real bugs, including one case where reading and math evidence had been combined. I'd much rather find that next to an assistant principal than after the count.
 
+{% imageWithCaption src="/images/case-studies/standard-education-fte-optimizer/04-filtered-roster.webp" alt="School roster filtered to grade four and two or more ELA points, with math points and student indicators still visible." caption="Here the assistant principal is working through fourth-grade reading. She can check math points and student indicators without losing her place on the reading list. All names and figures are illustrative." /%}
+
 ## What It Became
 
 The district asked for a dashboard, and people there still call it one. But it's a tool, and we're continuing to build it into a workflow. A dashboard is for watching a number, and school teams needed something to work through one student at a time.
 
-Underneath is a rules engine that encodes the state guidance and the district's criteria. Whenever new data lands, it checks every enrolled student, about 30,000, against those rules and keeps the evidence for each result. The student list, the evidence panel, and the coverage page all sit on top of that, and district staff and school teams each get their own version.
+Underneath is a rules engine that encodes the state guidance and the district's criteria. Whenever new data lands, it checks every enrolled student against those rules and keeps the evidence for each result. The student list, the evidence panel, and the coverage page all sit on top of that, and district staff and school teams each get their own version.
+
+{% imageWithCaption src="/images/case-studies/standard-education-fte-optimizer/05-district-overview.webp" alt="District overview with fictional weighted funding estimates by school and program." caption="The district coordinator starts with a funding question. Choosing a school or program narrows the estimate. The amounts and counts shown here come from the fictional Riverbend district." /%}
 
 That distinction runs through the calls in the next section. It also makes the current limit plain. The tool helps a team decide who to schedule into support, but the schedule change still happens in the student information system.
 
@@ -82,9 +93,13 @@ With a few weeks left, I made a series of calls to protect the launch:
 - **Showed every enrolled student**, one row each, with separate reading and math evidence and filters for disabilities and English learners.
 - **Cut the schedule comparison.** Matching eligibility against each student's current course codes was our strongest sales story, and too heavy to build safely before the count.
 
+{% imageWithCaption src="/images/case-studies/standard-education-fte-optimizer/01-school-review.webp" alt="School eligibility review for fictional Pine Ridge Elementary with separate reading and math counts." caption="The same tool opens differently for a principal. The first screen explains what the roster covers, acknowledges what a teacher might know, and gives the team a starting count for each subject." /%}
+
 ## The Week The Numbers Dropped
 
-Two weeks before launch, one middle school's count of REP-eligible students dropped from 79 the year before to 14. The district lead was understandably alarmed. Because every flag carried its evidence, the cause was easy to find. The tool was applying the state rule that sets a benchmark score aside for REP when a state test score exists, and last year's spreadsheet had counted a local risk score where the guidance calls for a teacher recommendation. By Monday he was excited again, and he presented the tool to district leadership at the end of the month.
+Two weeks before launch, one middle school's count of REP-eligible students fell to a fraction of the prior year's count. The district lead was understandably alarmed. Because every flag carried its evidence, the cause was easy to find. The tool was applying the state rule that sets a benchmark score aside for REP when a state test score exists, and last year's spreadsheet had counted a local risk score where the guidance calls for a teacher recommendation. By Monday he was excited again, and he presented the tool to district leadership at the end of the month.
+
+{% imageWithCaption src="/images/case-studies/standard-education-fte-optimizer/rep-fallback-rule.webp" alt="Two cards from the original REP rule map show the state assessment check and when a benchmark may count instead." caption="This detail from my FigJam rule map explains the drop. A benchmark can supply evidence when a state score is missing in that subject. Once a state score exists, the engine sets the benchmark aside." /%}
 
 That week is the clearest argument I have for building the explanation before the total. A surprising number became a conversation about the rules instead of a reason to stop trusting the tool.
 
@@ -94,7 +109,7 @@ We launched in late September, ahead of the October count. On the day the distri
 
 How they used it mattered as much as how many. Since the first district users signed in on August 12, 90 staff have used it. More than half came back on a second day, and at least 63 opened a student's evidence panel. Together they made more than 9,000 clicks, filters, and sorts against 453 page loads. That's about 20 per page, which is what working down a list looks like.
 
-After the count, the district told us that even with enrollment down about 80 students, its total funding from the count went up. The district credited the awareness that came out of building the tool together, along with its own training, for better coding across every program. That included gifted students sitting in gifted classrooms but scheduled under general education course codes.
+After the count, the district told us that even with enrollment down, its total funding from the count went up. The district credited the awareness that came out of building the tool together, along with its own training, for better coding across every program. That included gifted students sitting in gifted classrooms but scheduled under general education course codes.
 
 > "I feel really confident that the kids that are in place, if we were to be audited, we have the data in place to support their placement." - The district lead who brought us the idea
 
@@ -113,6 +128,8 @@ Most Georgia districts have none of that. In a smaller district, one person migh
 ## Reflection
 
 The follow-up interviews after the count were humbling in a useful way. The schools furthest ahead had already built their lists by the time the tool arrived, so they used it as a check. One elementary lead put it simply: "We kind of had the cart before the horse this time." The tool arrived mid-cycle, and the real decisions happen in late spring and the first weeks of school. So the work for March is about getting into the decision earlier, with fresher benchmark data, a column showing who already receives EIP, and a heads-up when new scores land.
+
+{% imageWithCaption src="/images/case-studies/standard-education-fte-optimizer/working-calendar.webp" alt="Timeline from late-spring list building through the early-August production release and late-September school rollout." caption="We made the October count. Some schools had already made their placement decisions. Seeing those dates together changed when I wanted the tool in a principal’s hands." /%}
 
 I'd also go to the buildings sooner. I spent months with the district team, and the most important reframe came from a few hours in schools. My working model now is that districts buy and buildings use, and each needs its own version of the product.
 
