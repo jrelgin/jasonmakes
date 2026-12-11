@@ -47,19 +47,6 @@ body {
   font-family: var(--font-instrument), serif;
 }
 
-.home-seascape {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  /* Span the FULL viewport width, including the reserved scrollbar gutter, so
-     no empty gutter strip shows on the right of the (non-scrolling) homepage.
-     The overflow lock below clips the gutter-width overhang so 100vw can't
-     create a horizontal scrollbar. */
-  width: 100vw;
-  overflow: hidden;
-  background: #12203a;
-}
-
 /* Homepage 3D foam logo (src/components/foam-logo.tsx). The canvas frame is
    larger than the logo so it has room to tilt, so negative margins pull the
    artwork itself back onto the nav's padding edge. */
@@ -128,91 +115,139 @@ body {
 }
 
 /* =========================================================================
- * Homepage overlay: intro, latest work and the daily current over the art.
- * Hierarchy: the intro is the headline (glass), the latest work is navigation
- * (the nav plate's material by day, frost-panel navy by night), and the daily
- * current is a caption to the scene (glass, small italic). All of it stays on
- * the first screen. Design source: the "Jason Makes homepage" canvas, option A.
+ * Homepage: the page sits on the inner pages' gradient and the animated sea
+ * is only seen through a round window (HomeWindow). Three layers: the nav and
+ * logo on top, the content in the middle, the sea one layer deeper.
+ * Design source: the "Homepage cards in the waves" canvas, Portal B · Seigaiha.
  * ========================================================================= */
+
+/* One page margin, shared with the nav bar (px-4 / md:px-10 / xl:px-20). */
+:root {
+  --page-margin: 1rem;
+  --morph-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dive-ease: cubic-bezier(0.3, 0.6, 0.15, 1);
+}
+
+@media (min-width: 768px) {
+  :root {
+    --page-margin: 2.5rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  :root {
+    --page-margin: 5rem;
+  }
+}
+
+/* Glass for the read veil (pages.css) and the art caption, and the wave tile
+   below. */
 :root[data-theme="hokusai"] {
   --home-glass: rgba(248, 245, 238, 0.9);
   --home-glass-border: rgba(14, 27, 48, 0.12);
-  /* The latest work shares the intro's glass, so the two read as one panel. */
-  --home-card: var(--home-glass);
-  --home-card-ink: var(--u-ink-strong);
-  --home-card-dim: var(--u-ink-muted);
-  --home-card-line: rgba(14, 27, 48, 0.1);
-  --home-card-hover: rgba(14, 27, 48, 0.05);
-  --home-card-border: var(--home-glass-border);
-  --home-card-radius: 6px;
-  --home-card-shadow: none;
-  --home-card-blur: blur(14px) saturate(1.1);
   --home-wave-ground: #e6e0d4;
   --home-wave-line: rgba(14, 27, 48, 0.16);
+  --home-sea-deep: #12203a;
 }
 
 :root[data-theme="twilight"],
 :root.dark {
   --home-glass: rgba(9, 16, 31, 0.82);
   --home-glass-border: rgba(232, 173, 106, 0.2);
-  --home-card: rgba(14, 24, 42, 0.86);
-  --home-card-ink: #f2e7d0;
-  --home-card-dim: #8893a8;
-  --home-card-line: rgba(242, 231, 208, 0.12);
-  --home-card-hover: rgba(242, 231, 208, 0.05);
-  --home-card-border: rgba(232, 173, 106, 0.22);
-  --home-card-radius: 6px;
-  --home-card-shadow: none;
-  --home-card-blur: blur(10px);
   --home-wave-ground: #121d33;
   --home-wave-line: rgba(232, 173, 106, 0.34);
+  --home-sea-deep: #08101c;
 }
 
-/* Phone: intro under the header, latest + caption stacked at the bottom. */
-.home-overlay {
-  --home-inset: 1rem;
-  position: fixed;
-  inset: 0;
-  z-index: 40;
+/* Layout ------------------------------------------------------------------
+   Phone: one column, intro → window → latest. 768 and up: a 12-column grid,
+   intro and latest on the left, the window on the right with its centre on
+   75% of the viewport, where the engine puts the sun. */
+.home {
+  /* The window's size (closed, and open on phones, where it grows taller). */
+  --win: min(100vw - 2 * var(--page-margin), 26.25rem);
+  --win-open: min(35rem, 78svh);
   box-sizing: border-box;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto auto;
-  grid-template-areas: "intro" "." "latest" "current";
-  row-gap: 0.625rem;
-  padding: 5.5rem var(--home-inset)
-    max(var(--home-inset), env(safe-area-inset-bottom));
-  pointer-events: none;
+  row-gap: 3.5rem;
+  min-height: calc(100svh - 7rem);
+  padding: 0.5rem var(--page-margin) 4rem;
+  /* The seigaiha arcs reach past the window; on phones that's past the
+     viewport. clip (not hidden) keeps this from becoming a scroll container,
+     and doesn't clip the fixed sea layer. */
+  overflow-x: clip;
+  color: var(--u-ink);
 }
 
-/* Groups the intro and latest work. Below desktop it adds no box, so its
-   children place themselves in the grid; on desktop it is their shared panel. */
-.home-lead {
-  display: contents;
+.home__window {
+  justify-self: center;
 }
 
-.home-intro {
-  grid-area: intro;
+@media (min-width: 768px) {
+  .home {
+    --win: max(17.5rem, min(34.5vw, 55svh, 31rem));
+    --win-open: var(--win);
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-rows: auto 1fr;
+    column-gap: 1.5rem;
+    row-gap: 0;
+    align-items: start;
+    /* SiteShell already pads 7rem; the content starts at about 19.5% of the
+       viewport so the window's centre lands near the horizon. */
+    padding-top: calc(clamp(8rem, 19.5svh, 11rem) - 7rem);
+  }
+
+  .home__intro {
+    grid-column: 1 / 8;
+    grid-row: 1;
+  }
+
+  .home__latest {
+    grid-column: 1 / 8;
+    grid-row: 2;
+    margin-top: 3.25rem;
+  }
+
+  .home__window {
+    grid-column: 8 / 13;
+    grid-row: 1 / 3;
+    justify-self: end;
+    margin-right: calc(25vw - var(--page-margin) - var(--win) / 2);
+  }
 }
 
-.home-latest {
-  grid-area: latest;
+@media (min-width: 1024px) {
+  .home__intro,
+  .home__latest {
+    grid-column: 1 / 7;
+  }
+
+  .home__window {
+    grid-column: 7 / 13;
+  }
 }
 
-.home-current {
-  grid-area: current;
-  align-self: end;
-  min-width: 0;
+/* Art page (/art/seascape) ------------------------------------------------
+   The seascape on its own, full screen, with a small caption card. */
+.home-seascape {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  /* Span the full viewport width, including the reserved scrollbar gutter.
+     The overflow lock below clips the overhang so 100vw can't create a
+     horizontal scrollbar. */
+  width: 100vw;
+  overflow: hidden;
+  background: #12203a;
 }
 
-.home-intro,
-.home-latest {
-  pointer-events: auto;
-  animation: home-rise 1100ms cubic-bezier(0.19, 1, 0.22, 1) both;
-}
-
-.home-latest {
-  animation-delay: 120ms;
+/* The art page is a single fixed canvas that never scrolls. overflow:hidden
+   keeps <html> a scroll container, so scrollbar-gutter:stable still reserves
+   the gutter and the nav stays aligned with other pages. */
+html:has(.home-seascape),
+html:has(.home-seascape) body {
+  overflow: hidden;
 }
 
 @keyframes home-rise {
@@ -230,8 +265,7 @@ body {
   backdrop-filter: blur(14px) saturate(1.1);
 }
 
-/* Art page caption (/art/seascape): a small label card in the corner, so the
-   piece is the page. Uses the homepage glass. */
+/* A small label card in the corner, so the piece is the page. */
 .art-caption {
   position: fixed;
   left: 1rem;
@@ -286,28 +320,27 @@ body {
 /* Intro ------------------------------------------------------------------- */
 .home-intro {
   container-type: inline-size;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5em;
-  padding: 1.25em 1.25em 1.125em;
 }
 
-/* Gloock, sized to the panel so the designed line breaks always fit: the
-   longest line is about 9.4em wide on phones ("Standard Education.") and
-   13.4em on wider screens ("I'm Jason Elgin. I lead product"). */
+/* Gloock in three designed lines, sized to the column so "Standard
+   Education." (about 9.4em) always fits. */
 .home-intro__title {
   margin: 0;
   font-family: var(--font-gloock), serif;
-  font-size: min(1.875em, 100cqi / 9.8);
+  font-size: clamp(2.25rem, 100cqi / 9.8, 4rem);
   font-weight: 400;
-  line-height: 1.1;
+  line-height: 1;
   letter-spacing: -0.015em;
   color: var(--u-ink-strong);
 }
 
+.home-intro__title > span {
+  display: block;
+}
+
 .home-intro__sub {
-  margin: 0;
-  font-size: 0.9375em;
+  margin: 1.5rem 0 0;
+  font-size: clamp(1rem, 0.9rem + 0.35vw, 1.25rem);
   line-height: 1.4;
   color: var(--u-ink-muted);
 }
@@ -327,74 +360,54 @@ body {
   text-decoration-color: currentColor;
 }
 
-.br-wide {
-  display: none;
-}
-
 /* Latest ------------------------------------------------------------------ */
-.home-latest {
-  box-sizing: border-box;
-  padding: 0.25em;
-  border: 1px solid var(--home-card-border);
-  border-radius: var(--home-card-radius);
-  background: var(--home-card);
-  box-shadow: var(--home-card-shadow);
-  color: var(--home-card-ink);
-  -webkit-backdrop-filter: var(--home-card-blur);
-  backdrop-filter: var(--home-card-blur);
-}
-
 .home-latest__heading {
-  margin: 0;
-  padding: 0.5rem 0.75rem 0.375rem;
-  font-family: var(--font-instrument), sans-serif;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  color: var(--home-card-dim);
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .home-latest__list {
-  display: grid;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .home-latest__list > li {
-  min-width: 0;
-  border-top: 1px solid var(--home-card-line);
+  border-top: 1px solid var(--u-hairline);
+}
+
+.home-latest__list > li:last-child {
+  border-bottom: 1px solid var(--u-hairline);
 }
 
 .home-latest__item {
   display: flex;
-  height: 100%;
-  box-sizing: border-box;
-  flex-direction: column;
-  gap: 0.625em;
-  padding: 0.625em 0.75em;
-  border-radius: 3px;
-  color: inherit;
+  min-height: 5.25rem;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  color: var(--u-ink-strong);
   text-decoration: none;
-  transition: background-color 180ms ease;
-}
-
-.home-latest__item:hover {
-  background: var(--home-card-hover);
 }
 
 .home-latest__item:focus-visible {
-  outline: 2px solid var(--home-card-ink);
-  outline-offset: -2px;
+  outline: 2px solid var(--u-ink-strong);
+  outline-offset: 2px;
 }
 
 .home-latest__media {
   position: relative;
-  display: none;
+  flex: none;
+  width: 4.5rem;
+  height: 3rem;
   overflow: hidden;
-  aspect-ratio: 16 / 10;
-  border-radius: 2px;
-  background: var(--home-card-line);
+  border-radius: 3px;
+  background: var(--u-hairline);
+  box-shadow: 0 0 0 1px var(--u-hairline);
 }
 
 .home-latest__image {
@@ -427,154 +440,584 @@ body {
 
 .home-latest__text {
   display: flex;
+  min-width: 0;
   flex-direction: column;
-  gap: 0.125em;
+  gap: 0.375rem;
 }
 
 .home-latest__title {
-  font-size: 0.9375em;
-  font-weight: 600;
-  line-height: 1.3;
+  font-family: var(--font-gloock), serif;
+  font-size: clamp(1.1875rem, 1rem + 0.45vw, 1.5rem);
+  line-height: 1.1;
   text-wrap: balance;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.15em;
+}
+
+.home-latest__item:hover .home-latest__title {
+  text-decoration-line: underline;
 }
 
 .home-latest__meta {
   font-family: var(--font-geist-mono), monospace;
-  font-size: 0.6875em;
-  color: var(--home-card-dim);
+  font-size: 0.8125rem;
+  color: var(--u-ink-muted);
 }
 
-/* Tablet and up: three across with images; the heading is for screen readers. */
 @media (min-width: 768px) {
-  .home-overlay {
-    --home-inset: 2.5rem;
-    row-gap: 0.75rem;
-    padding-top: 7.5rem;
-  }
-
-  .home-intro {
-    gap: 0.875em;
-    padding: 1.75em 1.75em 1.625em;
-  }
-
-  .home-intro__title {
-    font-size: min(2.875em, 100cqi / 13.8);
-    line-height: 1.08;
-  }
-
-  .home-intro__sub {
-    font-size: 1.125em;
-  }
-
-  .br-wide {
-    display: inline;
-  }
-
-  .br-narrow {
-    display: none;
-  }
-
-  .home-latest__heading {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .home-latest__list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 2px;
-  }
-
-  .home-latest__list > li {
-    border-top: 0;
-  }
-
   .home-latest__item {
-    padding: 0.5em 0.5em 0.75em;
+    min-height: 6.75rem;
+    gap: 1.5rem;
+    padding: 1.125rem 0;
   }
 
   .home-latest__media {
-    display: block;
-  }
-
-  .home-latest__text {
-    gap: 0.25em;
-    padding: 0 0.25em;
+    width: 7rem;
+    height: 4.5rem;
   }
 }
 
-/* Desktop: intro and latest in a column bottom-left, caption bottom-right.
-   Everything in the left panel is sized in em, so --home-lead-size scales it
-   as a whole: 16px up to a 1440px-wide window, where the 45em panel is half
-   the width, then growing with the window so it stays about half. The height
-   term stops it short of the header on wide, short windows (the panel is
-   about 29em tall, so 100vh / 41 holds it to roughly 70% of the height). */
-@media (min-width: 1024px) {
-  .home-overlay {
-    --home-lead-size: max(1rem, min(100vw / 90, 100vh / 41));
-    grid-template-columns:
-      minmax(0, calc(var(--home-lead-size) * 45)) minmax(2.5rem, 1fr)
-      clamp(18.75rem, 28vw, 25rem);
-    grid-template-rows: minmax(0, 1fr) auto auto;
-    grid-template-areas: ". . ." "intro . current" "latest . current";
-    padding-top: 2.5rem;
-  }
+/* Window ------------------------------------------------------------------ */
+.home-window {
+  --inset: 14px;
+  display: flex;
+  width: var(--win);
+  flex-direction: column;
+  align-items: center;
+}
 
-  .home-intro {
-    padding: 2em 2.25em 1.875em;
-  }
+/* The window's square. Never give it (or anything above the canvas) a
+   transform, filter, contain or will-change: see HomeWindow. */
+.home-window__stage {
+  position: relative;
+  width: var(--win);
+  height: var(--win);
+  transition: height 600ms var(--morph-ease) 120ms;
+}
 
-  /* Intro and latest work become one glass panel, with a hairline between
-     them, so the page has one surface on the left instead of two. */
-  .home-lead {
-    grid-row: 2 / 4;
-    grid-column: 1;
-    font-size: var(--home-lead-size);
-    display: flex;
-    flex-direction: column;
-    border: 1px solid var(--home-glass-border);
-    border-radius: 6px;
-    background: var(--home-glass);
-    -webkit-backdrop-filter: blur(14px) saturate(1.1);
-    backdrop-filter: blur(14px) saturate(1.1);
-    pointer-events: auto;
-    animation: home-rise 1100ms cubic-bezier(0.19, 1, 0.22, 1) both;
-  }
+.home-window[data-state="open"] .home-window__stage {
+  height: var(--win-open);
+  transition: height 700ms var(--morph-ease);
+}
 
-  .home-lead > .home-intro,
-  .home-lead > .home-latest {
-    border: 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    animation: none;
-  }
+/* Seigaiha: the window is the heart of one wave scale. Arcs step outward over
+   the top half, spaced wider as they go, and dissolve by the horizon. */
+.home-window__arcs {
+  position: absolute;
+  top: -15%;
+  left: -15%;
+  width: 130%;
+  height: 130%;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke: var(--u-ink-strong);
+  stroke-width: 1;
+  -webkit-mask-image: linear-gradient(180deg, #000 18%, transparent 50%);
+  mask-image: linear-gradient(180deg, #000 18%, transparent 50%);
+  transition: opacity 300ms ease 450ms;
+}
 
-  .home-lead > .home-latest {
-    padding: 0 1.5em 1.25em;
-    color: var(--u-ink-strong);
-  }
+.home-window__arcs circle {
+  vector-effect: non-scaling-stroke;
+}
 
-  .home-lead .home-latest__list {
-    padding-top: 1em;
-    border-top: 1px solid var(--home-glass-border);
-  }
+.home-window__ring {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border: 1px solid var(--u-hairline);
+  border-radius: 50%;
+  pointer-events: none;
+  transition: opacity 300ms ease 450ms;
+}
 
-  .home-lead .home-latest__meta {
-    color: var(--u-ink-muted);
+.home-window[data-state="open"] .home-window__arcs,
+.home-window[data-state="open"] .home-window__ring {
+  opacity: 0;
+  transition: opacity 250ms ease;
+}
+
+.home-window__frame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--home-sea-deep);
+  clip-path: inset(var(--inset) round calc(var(--win) / 2));
+  transition: clip-path 600ms var(--morph-ease) 120ms;
+}
+
+.home-window[data-state="open"] .home-window__frame {
+  clip-path: inset(0 round 6px);
+  transition: clip-path 700ms var(--morph-ease);
+}
+
+/* The sea: viewport-sized and fixed, so the canvas keeps its full-screen
+   composition and the page scrolls past it like a real window. Over-pan
+   shows the deepest sea colour, which the panel's water covers anyway. */
+.home-window__sea {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100lvh;
+  background: var(--home-sea-deep);
+}
+
+.home-window__drift,
+.home-window__dive {
+  position: absolute;
+  inset: 0;
+}
+
+/* --dive is set by HomeWindow on open (sink until the horizon reaches the top
+   edge) and back to 0 on close. */
+.home-window__dive {
+  transform: translate3d(0, var(--dive, 0px), 0);
+  transition: transform 700ms var(--morph-ease) 120ms;
+}
+
+.home-window[data-state="open"] .home-window__dive {
+  transition: transform 1100ms var(--dive-ease);
+}
+
+.home-window__shade {
+  position: absolute;
+  inset: var(--inset);
+  border-radius: 50%;
+  pointer-events: none;
+  box-shadow: inset 0 0 48px rgba(6, 14, 30, 0.3), inset 0 10px 18px -10px
+    rgba(6, 14, 30, 0.45);
+  transition: opacity 300ms ease 450ms;
+}
+
+.home-window[data-state="open"] .home-window__shade {
+  opacity: 0;
+  transition: opacity 250ms ease;
+}
+
+/* Caption: the daily note, on the window's axis. */
+.home-window__caption {
+  display: flex;
+  width: calc(var(--win) - 2 * var(--inset));
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  text-align: center;
+}
+
+.home-window__blurb {
+  margin: 0;
+  font-family: var(--font-instrument-serif), serif;
+  font-size: clamp(1.125rem, 1rem + 0.35vw, 1.3125rem);
+  font-style: italic;
+  line-height: 1.35;
+  color: var(--u-ink-strong);
+  text-wrap: pretty;
+}
+
+.home-window__trigger {
+  min-height: 2rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--u-ink-muted);
+  cursor: pointer;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.8125rem;
+  text-decoration: underline;
+  text-decoration-color: var(--u-hairline);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+  transition: color 160ms ease, text-decoration-color 160ms ease;
+}
+
+.home-window__trigger:hover {
+  color: var(--u-ink-strong);
+  text-decoration-color: currentColor;
+}
+
+.home-window__trigger:focus-visible {
+  border-radius: 2px;
+  outline: 2px solid var(--u-ink-strong);
+  outline-offset: 3px;
+}
+
+/* Below the surface: the panel inside the open window ------------------- */
+.home-window__panel {
+  --cream: #f2e7d0;
+  --cream-soft: rgba(233, 227, 214, 0.84);
+  --cream-dim: rgba(233, 227, 214, 0.6);
+  --cream-line: rgba(233, 227, 214, 0.14);
+  --amber: #e8ad6a;
+  position: absolute;
+  inset: 0;
+  color: var(--cream-soft);
+  transition: opacity 180ms ease;
+}
+
+.home-window[data-state="closing"] .home-window__panel {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.home-window__deep {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(6, 13, 28, 0.3) 0%,
+    rgba(6, 13, 28, 0.8) 20%,
+    rgba(6, 13, 28, 0.92) 55%,
+    rgba(4, 10, 22, 0.97) 100%
+  );
+  animation: home-window-fade 900ms ease 250ms both;
+}
+
+.home-window__scroller {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    transparent 0,
+    #000 22px,
+    #000 calc(100% - 96px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    180deg,
+    transparent 0,
+    #000 22px,
+    #000 calc(100% - 96px),
+    transparent 100%
+  );
+}
+
+.home-window__scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.home-window__panel[data-at-end="true"] .home-window__scroller,
+.home-window__panel[data-overflow="false"] .home-window__scroller {
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 22px);
+  mask-image: linear-gradient(180deg, transparent 0, #000 22px);
+}
+
+.home-window__scroller:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: -4px;
+}
+
+.home-window__content {
+  padding: 1.5rem 2.25rem 4.5rem 1.375rem;
+}
+
+@media (min-width: 768px) {
+  .home-window__content {
+    padding: 1.875rem 2.75rem 4.5rem 2rem;
+  }
+}
+
+.home-window__rise {
+  animation: home-window-rise 750ms var(--morph-ease) both;
+  animation-delay: calc(350ms + var(--rise, 0) * 100ms);
+}
+
+.home-window__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.home-window__title {
+  margin: 0;
+  font-family: var(--font-gloock), serif;
+  font-size: clamp(1.625rem, 1.3rem + 0.8vw, 2rem);
+  font-weight: 400;
+  line-height: 1.05;
+  color: var(--cream);
+}
+
+.home-window__title:focus {
+  outline: none;
+}
+
+.home-window__close {
+  height: 1.875rem;
+  flex: none;
+  padding: 0 0.6875rem;
+  border: 1px solid rgba(233, 227, 214, 0.28);
+  border-radius: 4px;
+  background: none;
+  color: var(--cream-soft);
+  cursor: pointer;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.65625rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transition: border-color 160ms ease, color 160ms ease;
+}
+
+.home-window__close:hover,
+.home-window__close:focus-visible {
+  border-color: rgba(233, 227, 214, 0.6);
+  color: var(--cream);
+}
+
+.home-window__close:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+
+.home-window__intro {
+  margin: 0.75rem 0 1.375rem;
+  font-family: var(--font-instrument-serif), serif;
+  font-size: clamp(1.0625rem, 0.95rem + 0.3vw, 1.1875rem);
+  font-style: italic;
+  line-height: 1.4;
+}
+
+.home-window__signal {
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 1fr);
+  gap: 1rem;
+  padding: 1.125rem 0;
+  border-top: 1px solid var(--cream-line);
+}
+
+@media (min-width: 768px) {
+  .home-window__signal {
+    grid-template-columns: 5rem minmax(0, 1fr);
+  }
+}
+
+.home-window__signal p {
+  margin: 0;
+}
+
+.home-window__label {
+  margin: 0;
+  padding-top: 0.3125rem;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.65625rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+
+.home-window__value {
+  font-family: var(--font-gloock), serif;
+  font-size: 1.625rem;
+  line-height: 1.1;
+  color: var(--cream);
+}
+
+.home-window__meta {
+  margin: 0.375rem 0 0;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.71875rem;
+  line-height: 1.5;
+  color: var(--cream-dim);
+}
+
+.home-window__track {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+
+.home-window__cover {
+  display: block;
+  width: 3.75rem;
+  height: 3.75rem;
+  flex: none;
+  border-radius: 3px;
+  object-fit: cover;
+}
+
+.home-window__track-copy .home-window__meta {
+  margin-top: 0.125rem;
+}
+
+.home-window__track-title {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--cream);
+}
+
+.home-window__out {
+  display: inline-block;
+  margin-top: 0.25rem;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.6875rem;
+  color: var(--amber);
+  text-decoration: none;
+}
+
+.home-window__out:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.home-window__reads {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-window__read {
+  display: flex;
+  gap: 0.875rem;
+  text-decoration: none;
+}
+
+.home-window__read-thumb {
+  display: block;
+  width: 4rem;
+  height: 3rem;
+  flex: none;
+  border-radius: 3px;
+  object-fit: cover;
+}
+
+.home-window__read-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.home-window__read-copy .home-window__meta {
+  margin-top: 0.25rem;
+}
+
+.home-window__read-title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--cream);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+.home-window__read:hover .home-window__read-title {
+  text-decoration-line: underline;
+}
+
+.home-window__out:focus-visible,
+.home-window__read:focus-visible {
+  border-radius: 2px;
+  outline: 2px solid var(--amber);
+  outline-offset: 3px;
+}
+
+.home-window__updated {
+  margin: 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--cream-line);
+}
+
+/* Scroll cues: a fade at the bottom (above), a rail with the reader's place,
+   and a hint until the first scroll. All only when the panel overflows. */
+.home-window__rail {
+  position: absolute;
+  top: 1.875rem;
+  right: 0.875rem;
+  bottom: 1.875rem;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--cream-line);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.home-window__thumb {
+  position: absolute;
+  top: calc((100% - 4.5rem) * var(--scroll, 0));
+  left: 0;
+  width: 2px;
+  height: 4.5rem;
+  border-radius: 1px;
+  background: rgba(233, 227, 214, 0.75);
+}
+
+.home-window__hint {
+  position: absolute;
+  right: 0;
+  bottom: 1.125rem;
+  left: 0;
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.65625rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cream-dim);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+
+.home-window__panel[data-overflow="true"] .home-window__rail {
+  animation: home-window-fade 600ms ease 800ms both;
+}
+
+.home-window__panel[data-overflow="true"][data-at-top="true"]
+  .home-window__hint {
+  animation: home-window-fade 600ms ease 1000ms both;
+}
+
+@keyframes home-window-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes home-window-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 1rem, 0);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .home-intro,
-  .home-latest,
-  .home-lead {
+  .home-window__stage,
+  .home-window__frame,
+  .home-window__dive,
+  .home-window__arcs,
+  .home-window__ring,
+  .home-window__shade,
+  .home-window__panel,
+  .home-window[data-state] .home-window__stage,
+  .home-window[data-state] .home-window__frame,
+  .home-window[data-state] .home-window__dive,
+  .home-window[data-state] .home-window__arcs,
+  .home-window[data-state] .home-window__ring,
+  .home-window[data-state] .home-window__shade {
+    transition: none;
+  }
+
+  .home-window__deep,
+  .home-window__rise,
+  .home-window__panel[data-overflow="true"] .home-window__rail,
+  .home-window__panel[data-overflow="true"][data-at-top="true"]
+    .home-window__hint {
     animation: none;
+    opacity: 1;
   }
 
   .home-latest__image {
@@ -582,597 +1025,9 @@ body {
   }
 }
 
-.daily-profile-shell {
-  position: relative;
-  width: 100%;
-  color: var(--u-ink);
-  filter: blur(5px) saturate(0.92);
-  opacity: 0;
-  pointer-events: none;
-  transform: translate3d(0, 26px, 0) scale(0.985);
-  transition: opacity 1900ms cubic-bezier(0.19, 1, 0.22, 1), filter 1900ms
-    cubic-bezier(0.19, 1, 0.22, 1), transform 1900ms
-    cubic-bezier(0.19, 1, 0.22, 1);
-}
-
-.daily-profile-shell[data-ready="true"] {
-  filter: blur(0) saturate(1);
-  opacity: 1;
-  transform: none;
-}
-
-.daily-profile-shell[data-entered="true"] {
-  transition: filter 220ms ease;
-}
-
-/* Open: the caption's slot keeps its closed height (set inline), so the rest
-   of the page stays put. The panel floats out of that slot, anchored to its
-   bottom-right corner, and grows over the page. It stays floating until the
-   close motion has finished, then drops back into the slot. The motion itself
-   (the box's size, the details' fade) runs in DailyProfilePanel.tsx. */
-.daily-profile-shell[data-floating="true"] {
-  z-index: 70;
-  filter: none;
-}
-
-.daily-profile-shell[data-floating="true"] .daily-profile-panel {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: min(52rem, calc(100vw - 2 * var(--home-inset, 1rem)));
-  max-height: calc(100dvh - 8rem);
-}
-
-/* The blurb keeps the closed caption's width while open, so its lines never
-   rewrap as the panel grows or shrinks. */
-.daily-profile-shell[data-floating="true"] .daily-profile-blurb {
-  width: min(var(--daily-blurb-width, 100%), 100%);
-}
-
-.daily-profile-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  border: 0;
-  background: transparent;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  cursor: default;
-  padding: 0;
-  pointer-events: auto;
-}
-
-.daily-profile-panel {
-  position: relative;
-  width: 100%;
-  max-height: min(22rem, calc(100dvh - 7.5rem));
-  overflow: hidden;
-  isolation: isolate;
-  pointer-events: auto;
-  border: 1px solid var(--home-glass-border);
-  border-radius: 6px;
-  background: var(--home-glass);
-  -webkit-backdrop-filter: blur(14px) saturate(1.1);
-  backdrop-filter: blur(14px) saturate(1.1);
-}
-
-.daily-profile-blurb {
-  position: relative;
-  z-index: 1;
-  margin: 0;
-  padding: 1.25rem 1.375rem 0.25rem;
-}
-
-.daily-profile-blurb blockquote {
-  margin: 0;
-  font-family: var(--font-instrument-serif), serif;
-  font-size: clamp(1.0625rem, 0.85rem + 0.4vw, 1.25rem);
-  font-style: italic;
-  line-height: 1.35;
-  color: var(--u-ink-strong);
-  text-wrap: pretty;
-}
-
-.daily-profile-actions {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  justify-content: flex-start;
-  padding: 0 1.375rem 0.5rem;
-}
-
-.daily-profile-close {
-  display: inline-flex;
-  min-height: 2.25rem;
-  align-items: center;
-  border: 1px solid color-mix(in srgb, var(--u-panel-border) 82%, white 18%);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--u-bg-1) 58%, transparent);
-  color: var(--u-ink-strong);
-  font-family: var(--font-geist-mono), monospace;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0;
-  line-height: 1;
-  text-transform: uppercase;
-  transition: border-color 180ms ease, background-color 180ms ease, color 180ms
-    ease, transform 180ms ease;
-}
-
-.daily-profile-trigger {
-  display: inline-flex;
-  min-height: 2rem;
-  align-items: center;
-  border: 0;
-  background: transparent;
-  color: var(--u-ink-muted);
-  cursor: pointer;
-  font-family: var(--font-geist-mono), monospace;
-  font-size: 0.75rem;
-  font-weight: 400;
-  letter-spacing: 0;
-  line-height: 1.2;
-  padding: 0;
-  text-align: left;
-  text-decoration: underline;
-  text-decoration-color: transparent;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.3em;
-  transition: color 180ms ease, text-decoration-color 180ms ease;
-}
-
-.daily-profile-close:hover {
-  border-color: color-mix(in srgb, var(--u-accent) 54%, var(--u-panel-border));
-  background: color-mix(in srgb, var(--u-bg-1) 76%, transparent);
-  color: var(--u-accent-strong);
-}
-
-.daily-profile-trigger:hover {
-  color: var(--u-ink-strong);
-  text-decoration-color: currentColor;
-}
-
-.daily-profile-trigger:disabled {
-  cursor: default;
-  opacity: 0;
-}
-
-.daily-profile-trigger:focus-visible,
-.daily-profile-close:focus-visible,
-.daily-profile-link:focus-visible,
-.daily-profile-reads a:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--u-accent) 82%, white);
-  outline-offset: 3px;
-}
-
-.daily-profile-dialog {
-  position: relative;
-  z-index: 1;
-  box-sizing: border-box;
-  display: grid;
-  grid-template-rows: 1fr;
-  width: 100%;
-  max-width: none;
-  max-height: calc(100dvh - 20rem);
-  /* Right-aligned so that while its width is held at the open size (during the
-     motion), it stays put under the panel's fixed right edge. */
-  margin: 0 0 0 auto;
-  overflow-y: auto;
-  border-right: 0;
-  border-bottom: 0;
-  border-left: 0;
-  background: transparent;
-  color: inherit;
-  border-top: 1px solid
-    color-mix(in srgb, var(--u-panel-border) 78%, white 22%);
-  /* Bottom gap lives on the scrolled child (__inner) instead of here: a grid
-     scroll container's own padding-bottom is dropped at scroll-end in Chromium,
-     which made the last card touch the panel edge on desktop. */
-  padding: 1rem clamp(1rem, 0.8rem + 1vw, 1.55rem) 0;
-}
-
-.daily-profile-dialog__inner {
-  min-height: 0;
-}
-
-.daily-profile-dialog__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.daily-profile-dialog__header h2 {
-  font-family: var(--font-gloock), serif;
-  font-size: clamp(1.7rem, 1.25rem + 1.3vw, 2.35rem);
-  font-weight: 400;
-  line-height: 1;
-  color: var(--u-ink-strong);
-}
-
-.daily-profile-close {
-  flex: none;
-  padding: 0 0.8rem;
-}
-
-.daily-profile-dialog__body {
-  margin-top: 1rem;
-  display: grid;
-  gap: 1rem;
-  /* The dialog is a grid scroll container; its own padding-bottom (and that of
-     the stretched __inner) is dropped at scroll-end. Put the bottom gap on the
-     actual overflowing content so it's included in the scrollable area and the
-     last card doesn't touch the panel edge on desktop. */
-  padding-bottom: 1.2rem;
-}
-
-.daily-profile-explainer {
-  max-width: 38rem;
-  color: var(--u-ink);
-  font-size: 1rem;
-  line-height: 1.6;
-}
-
-.daily-profile-signal-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.85rem;
-}
-
-.daily-profile-signal,
-.daily-profile-reads {
-  border: 1px solid color-mix(in srgb, var(--u-panel-border) 58%, transparent);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--u-bg-1) 24%, transparent);
-  padding: 0.95rem;
-}
-
-:root[data-theme="hokusai"] .daily-profile-signal,
-:root[data-theme="hokusai"] .daily-profile-reads {
-  border-color: color-mix(in srgb, var(--u-panel-border) 94%, transparent);
-  background: color-mix(in srgb, var(--u-bg-1) 95%, transparent);
-}
-
-.daily-profile-signal__label {
-  margin-bottom: 0.35rem;
-  font-family: var(--font-geist-mono), monospace;
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0;
-  text-transform: uppercase;
-  color: var(--u-accent);
-}
-
-.daily-profile-signal h3,
-.daily-profile-reads h3 {
-  font-family: var(--font-instrument-serif), serif;
-  font-size: 1.35rem;
-  font-style: italic;
-  font-weight: 400;
-  line-height: 1.05;
-  color: var(--u-ink-strong);
-}
-
-.daily-profile-weather,
-.daily-profile-track {
-  margin-top: 0.8rem;
-}
-
-.daily-profile-weather {
-  display: flex;
-  gap: 0.75rem;
-  align-items: flex-start;
-}
-
-.daily-profile-music {
-  display: flex;
-  gap: clamp(0.85rem, 3%, 1.4rem);
-  align-items: flex-start;
-}
-
-/* Left column sizes to fill remaining space but never shrinks below the
-   widest fixed line ("UPDATED MON 00, 00:00 PM EDT") so that copy never wraps;
-   the album art takes the rest and gives way first when space is tight. */
-.daily-profile-music__copy {
-  flex: 1 1 0;
-  min-width: min(100%, 11.75rem);
-}
-
-.daily-profile-music__art {
-  flex: 0 1 auto;
-  align-self: flex-start;
-  width: 46%;
-  max-width: 12rem;
-  aspect-ratio: 1 / 1;
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--u-panel-border) 42%, transparent);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--u-bg-0) 58%, var(--u-bg-1));
-}
-
-.daily-profile-music__art img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: saturate(0.88) contrast(0.96);
-}
-
-.daily-profile-weather__mark {
-  display: inline-flex;
-  min-width: 2.25rem;
-  min-height: 2.25rem;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid color-mix(in srgb, var(--u-accent) 26%, transparent);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--u-accent) 12%, transparent);
-  font-family: var(--font-geist-mono), monospace;
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: var(--u-accent-strong);
-}
-
-.daily-profile-signal__value {
-  color: var(--u-ink-strong);
-  font-size: 1rem;
-  font-weight: 700;
-  line-height: 1.35;
-}
-
-.daily-profile-signal__meta {
-  margin-top: 0.2rem;
-  color: var(--u-ink-muted);
-  font-size: 0.9rem;
-  line-height: 1.45;
-}
-
-.daily-profile-facts {
-  margin-top: 0.9rem;
-  display: grid;
-  gap: 0.35rem;
-  color: var(--u-ink);
-  font-size: 0.86rem;
-}
-
-.daily-profile-facts div {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.daily-profile-facts dt {
-  color: var(--u-ink-muted);
-}
-
-.daily-profile-facts dd {
-  color: var(--u-ink-strong);
-  font-weight: 700;
-  text-align: right;
-}
-
-.daily-profile-updated {
-  margin-top: 0.85rem;
-  font-family: var(--font-geist-mono), monospace;
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0;
-  text-transform: uppercase;
-  color: var(--u-ink-muted);
-}
-
-.daily-profile-link {
-  margin-top: 0.55rem;
-  display: inline-flex;
-  color: var(--u-accent);
-  font-family: var(--font-geist-mono), monospace;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0;
-  text-transform: uppercase;
-  transition: color 180ms ease;
-}
-
-.daily-profile-link:hover {
-  color: var(--u-accent-strong);
-}
-
-.daily-profile-section-heading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.daily-profile-section-heading .daily-profile-updated {
-  margin-top: 0;
-  text-align: right;
-}
-
-.daily-profile-reads ul {
-  margin-top: 0.85rem;
-  display: grid;
-  gap: 0.7rem;
-}
-
-.daily-profile-read-card {
-  display: grid;
-  grid-template-columns: minmax(0, 5.5rem) minmax(0, 1fr);
-  align-items: stretch;
-  column-gap: 1rem;
-  row-gap: 0.4rem;
-  border-top: 1px solid
-    color-mix(in srgb, var(--u-panel-border) 48%, transparent);
-  padding-top: 0.7rem;
-  color: var(--u-ink-strong);
-  line-height: 1.35;
-  text-decoration: none;
-  transition: color 180ms ease;
-}
-
-.daily-profile-reads li:first-child .daily-profile-read-card {
-  border-top: 0;
-  padding-top: 0;
-}
-
-.daily-profile-read-card:hover {
-  color: var(--u-accent-strong);
-}
-
-.daily-profile-read-thumb {
-  position: relative;
-  display: block;
-  aspect-ratio: 4 / 3;
-  width: 100%;
-  max-width: 5.5rem;
-  min-width: 0;
-  min-height: 4.25rem;
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--u-panel-border) 42%, transparent);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--u-bg-0) 58%, var(--u-bg-1));
-}
-
-.daily-profile-read-thumb img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: saturate(0.88) contrast(0.96);
-}
-
-.daily-profile-read-copy {
-  display: grid;
-  align-content: center;
-  gap: 0.22rem;
-  min-width: 0;
-}
-
-.daily-profile-read-title {
-  color: inherit;
-  font-weight: 700;
-}
-
-.daily-profile-read-excerpt {
-  display: -webkit-box;
-  overflow: hidden;
-  color: var(--u-ink);
-  font-size: 0.88rem;
-  line-height: 1.35;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.daily-profile-reads small {
-  color: var(--u-ink-muted);
-  font-family: var(--font-geist-mono), monospace;
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0;
-  text-transform: uppercase;
-}
-
-@media (max-width: 767px) {
-  .daily-profile-panel,
-  .daily-profile-shell[data-floating="true"] .daily-profile-panel {
-    width: 100%;
-  }
-
-  .daily-profile-panel {
-    max-height: min(15rem, calc(100dvh - 7.25rem));
-  }
-
-  .daily-profile-shell[data-floating="true"] .daily-profile-panel {
-    max-height: calc(100dvh - 7.25rem);
-    max-height: calc(100svh - 7.25rem);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scroll-padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .daily-profile-blurb {
-    padding: 0.875rem 1.125rem 0.125rem;
-  }
-
-  .daily-profile-blurb blockquote {
-    font-size: 1rem;
-  }
-
-  .daily-profile-actions {
-    padding: 0 1.125rem 0.375rem;
-  }
-
-  .daily-profile-dialog {
-    max-height: none;
-  }
-
-  .daily-profile-dialog {
-    overflow: visible;
-    padding-bottom: calc(1.6rem + env(safe-area-inset-bottom));
-  }
-
-  .daily-profile-dialog__header {
-    align-items: flex-start;
-  }
-
-  .daily-profile-signal-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .daily-profile-section-heading,
-  .daily-profile-read-card {
-    display: grid;
-    gap: 0.4rem;
-  }
-
-  .daily-profile-read-card {
-    grid-template-columns: minmax(0, 4.75rem) minmax(0, 1fr);
-    column-gap: 0.85rem;
-  }
-
-  .daily-profile-read-thumb {
-    max-width: 4.75rem;
-    min-height: 4rem;
-  }
-
-  .daily-profile-section-heading .daily-profile-updated {
-    text-align: left;
-  }
-
-  .daily-profile-reads small {
-    white-space: normal;
-  }
-}
-
-/* Short phones: a long blurb would push the caption past the bottom of the
-   screen, so the closed caption shows three lines; opening it shows the rest. */
-@media (max-width: 767px) and (max-height: 700px) {
-  .daily-profile-shell:not([data-open="true"]) .daily-profile-blurb blockquote {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .daily-profile-shell,
-  .daily-profile-dialog,
-  .daily-profile-panel,
-  .daily-profile-trigger,
-  .daily-profile-close,
-  .daily-profile-link,
-  .daily-profile-read-card {
-    transition: none;
-  }
-}
-
 /* Mobile full-screen nav overlay. Stays mounted so the close animation can run
    and aria-controls always resolves; visibility is delayed until the fade-out
-   finishes so links aren't focusable while hidden. Uses the same ease-out-expo
-   curve as the daily-profile overlay so it feels native to the site. */
+   finishes so links aren't focusable while hidden. */
 .mobile-nav-overlay {
   visibility: hidden;
   opacity: 0;
@@ -1316,17 +1171,6 @@ body {
 
 .nav-plate .theme-thumb-fill {
   background-color: var(--plate-key);
-}
-
-/* The homepage is a single fixed canvas that never scrolls. Lock overflow at
-   all widths so the 100vw scene can't create a scrollbar (and so mobile 100dvh
-   transitions don't leak a few px of scroll). overflow:hidden keeps <html> a
-   scroll container, so scrollbar-gutter:stable still reserves the gutter and
-   the nav stays aligned with inner pages. Inner pages (no .home-seascape) are
-   unaffected. */
-html:has(.home-seascape),
-html:has(.home-seascape) body {
-  overflow: hidden;
 }
 
 /* Apply Apoc font to all heading elements */

@@ -2,7 +2,7 @@ import { getCanvas2DContext } from "./canvas";
 import { DOT_EARTH_TONES } from "./dot-palette";
 import { createNoiseGenerators } from "./noise";
 import { createOffscreenCanvas } from "./offscreen";
-import { isMobileWidth } from "./responsive";
+import { getNightMoonCenterX, isMobileWidth } from "./responsive";
 import {
   Dimensions,
   DotCircleFormation,
@@ -167,9 +167,9 @@ function createMoonCrescentConfig(
 ): MoonCrescentConfig {
   const { width } = dimensions;
 
-  // Night: prominent crescent on the left, near horizon
+  // Night: prominent crescent behind the creature, inside the homepage window
   // Dusk: upper-left accent (smaller)
-  const cx = skyMode === "night" ? width * 0.25 : width * 0.18;
+  const cx = skyMode === "night" ? getNightMoonCenterX(width) : width * 0.18;
   const cy = skyMode === "night" ? horizonY * 0.72 : horizonY * 0.58;
 
   // Night: larger crescent to be visually significant against dark sky

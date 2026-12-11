@@ -8,9 +8,9 @@ type LatestWorkProps = {
 };
 
 /**
- * The newest article, hobby project and case study. Wide screens show each
- * with its feature image; phones show a plain list. Entries without an image
- * get a wave-pattern tile so the row still lines up.
+ * The newest article, hobby project and case study, as ruled rows with a
+ * small feature image. Entries without an image get a wave-pattern tile so
+ * the rows still line up. The "Latest" heading is for screen readers.
  */
 export default function LatestWork({ items }: LatestWorkProps) {
   if (items.length === 0) {
@@ -32,7 +32,7 @@ export default function LatestWork({ items }: LatestWorkProps) {
                     src={item.image}
                     alt=""
                     fill
-                    sizes="(max-width: 767px) 1px, (max-width: 1023px) 30vw, (max-width: 1440px) 240px, 17vw"
+                    sizes="(max-width: 767px) 72px, 112px"
                     className="home-latest__image"
                   />
                 ) : (

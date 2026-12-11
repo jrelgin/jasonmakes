@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { MOBILE_MAX_WIDTH, isMobileWidth } from "../../src/engine/responsive";
+import {
+  MOBILE_MAX_WIDTH,
+  WINDOW_SIDE_MIN_WIDTH,
+  getNightMoonCenterX,
+  isMobileWidth,
+} from "../../src/engine/responsive";
 import {
   MIN_CREATURE_WIDTH,
   getTentaclesRenderSize,
@@ -42,5 +47,17 @@ describe("getTentaclesRenderSize", () => {
     const { width, height } = getTentaclesRenderSize(1920, canvasHeight);
     // Within 1px — width/height are rounded independently from the raw target.
     expect(Math.abs(height - width * (1024 / 1536))).toBeLessThanOrEqual(1);
+  });
+});
+
+describe("getNightMoonCenterX", () => {
+  it("puts the moon just right of the side window's centre on wide screens", () => {
+    expect(getNightMoonCenterX(1440)).toBe(1152);
+    expect(getNightMoonCenterX(WINDOW_SIDE_MIN_WIDTH)).toBeCloseTo(614.4);
+  });
+
+  it("pulls it toward the centred window on phones", () => {
+    expect(getNightMoonCenterX(390)).toBeCloseTo(273);
+    expect(getNightMoonCenterX(WINDOW_SIDE_MIN_WIDTH - 1)).toBeCloseTo(536.9);
   });
 });

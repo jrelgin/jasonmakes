@@ -73,8 +73,9 @@ The Daily Profile system runs via an hourly cron job (`/api/cron/update-profile`
 ### 3. Frontend Architecture
 
 #### Server Components
-The homepage profile is a React Server Component:
-- `DailyProfileOverlay.tsx`: Reads the blurb and aggregated profile from Vercel KV and renders the weather, recently-played track, and latest reads as internal signal sections inside `DailyProfilePanel.tsx` (the expandable card on the homepage).
+The homepage sits on the inner pages' gradient; the animated sea is only seen through a round window:
+- `DailyCurrent.tsx` (server): reads the blurb and aggregated profile from Vercel KV and renders `HomeWindow` with `BelowTheSurface` (the weather, last track and latest reads) as its contents.
+- `HomeWindow.tsx` (client): the window, the blurb as its caption, and "What is this daily current?", which opens the window into the readings. The sea is a `position: fixed`, viewport-sized `SeascapeCanvas` clipped by the window's `clip-path`, so nothing between the window and the page root may set `transform`, `filter`, `contain` or `will-change`.
 
 #### Typography Rules
 - **No eyebrows** (small labels above headings) by default. Read `docs/eyebrows.md` before adding any label above a heading; it lists the one allowed case.

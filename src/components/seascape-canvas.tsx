@@ -176,15 +176,23 @@ function skyModeFromTheme(key: ThemeKey): SkyMode {
   return key === "twilight" ? "night" : "day";
 }
 
-interface SeascapeCanvasProps {
+type SeascapeCanvasProps = {
   /** "calm" (default) is the homepage backdrop; "vivid" is the artwork. */
   look?: SceneLook;
-}
+  /** Called with the horizon's y (logical px from the canvas top) after every
+   *  scene build: first paint, theme change and resize. */
+  onHorizon?: (horizonY: number) => void;
+};
 
-export function SeascapeCanvas({ look = "calm" }: SeascapeCanvasProps = {}) {
+export function SeascapeCanvas({
+  look = "calm",
+  onHorizon,
+}: SeascapeCanvasProps = {}) {
   const initialSettings = getSettings(look, "hokusai");
   const lookRef = useRef<SceneLook>(look);
   lookRef.current = look;
+  const onHorizonRef = useRef(onHorizon);
+  onHorizonRef.current = onHorizon;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const ctxRef = useRef<CanvasRenderingContext2D | null>(null);
   const sceneRef = useRef<SceneState | null>(null);
@@ -222,6 +230,12 @@ export function SeascapeCanvas({ look = "calm" }: SeascapeCanvasProps = {}) {
     const horizonBaseY = scene.config.horizonRatio * height;
     scene.tentacleGlitch = createGlitchState(img, width, height, horizonBaseY);
     scene.tentacleGlitch.params = glitchParamsRef.current;
+  }, []);
+
+  const reportHorizon = useCallback(() => {
+    const config = sceneRef.current?.config;
+    if (!config) return;
+    onHorizonRef.current?.(config.horizonRatio * config.dimensions.height);
   }, []);
 
   const preserveSunAnimations = useCallback(() => {
@@ -277,8 +291,9 @@ export function SeascapeCanvas({ look = "calm" }: SeascapeCanvasProps = {}) {
       );
       preserveSunAnimations();
       attachTentacleGlitch();
+      reportHorizon();
     },
-    [attachTentacleGlitch, preserveSunAnimations],
+    [attachTentacleGlitch, preserveSunAnimations, reportHorizon],
   );
 
   const initScene = useCallback(() => {
@@ -322,7 +337,8 @@ export function SeascapeCanvas({ look = "calm" }: SeascapeCanvasProps = {}) {
     }
     preserveSunAnimations();
     attachTentacleGlitch();
-  }, [attachTentacleGlitch, preserveSunAnimations]);
+    reportHorizon();
+  }, [attachTentacleGlitch, preserveSunAnimations, reportHorizon]);
 
   const handleThemeChange = useCallback((_palette: Palette, key: ThemeKey) => {
     setStoredSiteTheme(key);

@@ -234,7 +234,7 @@ export default function Navigation() {
         // and deliberately kept out of this style object so React re-renders
         // never clobber the live bar position.
         style={{ willChange: "transform" }}
-        className="pointer-events-none fixed inset-x-0 top-0 z-50 px-4 pt-4 md:px-10 md:pt-10"
+        className="pointer-events-none fixed inset-x-0 top-0 z-50 px-4 pt-4 md:px-10 md:pt-10 xl:px-20"
       >
         <div className="relative z-50 flex items-start justify-between gap-3">
           <PlateLogo />

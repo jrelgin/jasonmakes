@@ -254,7 +254,7 @@ export function ControlSidebar({
         top: 0,
         right: 0,
         height: "100vh",
-        // Above the site nav (z-50) and the open daily-profile card (z-70).
+        // Above the site nav (z-50).
         zIndex: 80,
         display: "flex",
         pointerEvents: "none",
