@@ -1,0 +1,114 @@
+---
+title: "Building the FTE Optimizer at Standard Education"
+status: draft
+excerpt: "A Georgia school funding tool that started as a district request and became a student-by-student working list for the school teams who decide which kids get extra support."
+publishDate: 2026-12-11
+client: Standard Education
+role: Head of Product
+scope: "Rules research, customer discovery, product design, working prototype, front-end build, rollout, post-launch research"
+industry: "EdTech, K-12 school funding, B2B SaaS"
+outcomes:
+  - "Took a district's request from first email in March to a launched product ahead of Georgia's October funding count."
+  - "Replaced a spreadsheet process with a rules-driven tool that checks every enrolled student and shows its evidence, built around how school teams actually identify kids."
+  - "90 district and school staff have used it since August, 74 of them on the day the district presented it. The district's funding from the count rose even though enrollment fell."
+  - "The student data it required became the backbone for the MTSS work I'd paused to build it."
+sortOrder: 0
+tags:
+  - Product Strategy
+  - Customer Discovery
+  - Product Design
+---
+
+## Project Overview
+
+Georgia funds its schools through a formula that splits each student's day into six segments. Segments where a student is served in the Early Intervention Program (EIP, grades K-5) or the Remedial Education Program (REP, grades 6-12) earn a much higher weight than a general education class. The state counts what every student is scheduled into twice a year, and the October count carries two-thirds of the weight.
+
+So funding follows the course code on count day. A student who qualifies for EIP but sits in a general education section that day earns the school nothing extra, and usually isn't getting the extra help either. Qualifying takes at least two data points per subject from a mix of state tests, benchmark assessments, grades, and school designations. Every school I talked to was assembling that by hand in spreadsheets.
+
+In March 2026, the director of school effectiveness at one of our largest Georgia districts emailed us an idea he'd been floating for about a year: use the data the district already sends us to flag every student who qualifies for EIP or REP. I took the lead as Head of Product. I owned the rules research, discovery, and design, and I built the first working version myself. Scott, our lead engineer, owned the data pipelines and production. TJ, our CEO, owned the commercial side.
+
+## The Challenge
+
+The state rules lived across several documents and interact in ways that are easy to get wrong. A Title I designation counts toward REP but never toward EIP. One benchmark assessment counts for REP only when a student has no state test score in that subject. Each middle and high school can only earn REP funding for 25% of its students, or 35% at higher-poverty schools.
+
+The data came from around a dozen sources on different schedules, some synced nightly and some uploaded whenever a testing window closed. Mistakes cut both ways. Miss a student and they lose support along with the funding. Flag students who don't qualify and the district carries that into a state audit. And it all had to be trustworthy by the first week of October.
+
+## Getting The Rules Right First
+
+I spent the first couple of months more on rules than on screens. I turned the state guidance into a full eligibility rule map, plus a simpler diagram that walked one student from daily services to dollars and showed where funding leaks. Both matched the criteria file the district's own team had built on every automated rule we checked, and the open questions went back to the district.
+
+Then I built a working version on the district's real data, with a coverage page showing which sources were loaded, how fresh each one was, and which programs couldn't be calculated yet. We also stopped calling the headline figure "recovered" funding and called it "identified funding opportunity." The tool could show who looked eligible. It couldn't promise money.
+
+## The Work I Put On Hold
+
+When the funding request arrived, I was already working with the same district on the problem I care about most: MTSS, or Multi-Tiered System of Supports. It's how schools decide which students need extra help and how much, from core instruction for most kids to intensive support for a few. Doing it well means seeing a student's test scores, grades, attendance, and behavior together, and in most districts those live in systems that don't talk to each other. I'd been designing an MTSS dashboard with a senior district leader who has spent a decade on that problem.
+
+We're a small team, so in April we had to choose. MTSS is the bigger problem, but dozens of vendors already claim to solve it and districts have tuned them out. Funding gets attention right away, and its rules are formulaic enough to get exactly right. We chose funding, and I put the MTSS work on hold. It was a hard call, because I wanted to do both.
+
+That district leader saw something then that took me about six more weeks to see. Qualifying a student for funding takes nearly every assessment the district gives, plus grades and enrollment, joined into one record per student and kept current. That's most of what MTSS needs, and funding is the reason a district will hand it all over and keep it flowing. I'd been treating them as competing bets when one was the way to build the other.
+
+## The Student Panel Was The Product
+
+In July I walked six district leaders through the prototype. The district totals were useful context, but the student panel is where the conversation went. Click any student and you see every factor we checked, their score against each threshold, and the file and testing window behind each result. That's what a coordinator needs to defend a recode if the state asks why.
+
+District leadership also gave us our most important scope call: stay with EIP and REP, and leave special education and gifted for later. Those programs have formal identification and dedicated staff watching the funding. EIP and REP are re-identified every year from current data, so that's where students slip through.
+
+## The Building-Level Surprise
+
+The tool went to production in early August. The district wanted to roll it out to every principal right away. I pushed for a narrower start, with district staff running it alongside their existing spreadsheet so we could find errors quietly.
+
+Then I went to the people who do the work. I ran sessions with an elementary assistant principal who used to teach EIP and a middle school assistant principal who runs REP identification for her building, and in September I sat down with teams at four schools in a single day.
+
+It reframed the product. I had built for the district's job, which is sizing funding. School teams have a different job. Before the first weeks of school, they decide which students to schedule into support, grade by grade and subject by subject, and the dollar figure is noise. The middle school assistant principal told us her starting question is who the students are and what support they need. She works it in a spreadsheet from June through October while her roster shifts by 100 to 150 students.
+
+> "I don't have to go here, here, here, here and try to find and hope I didn't overlap somebody." - A middle school administrator, on seeing every student's data in one place
+
+The requests were the same everywhere. Show every student, not only the flagged ones, because a teacher might know the second data point a student is missing. Let us export. Flag students with disabilities and English learners so we don't chase kids who can't be double-served in the same subject. The sessions also surfaced real bugs, including one case where ELA and math evidence had been combined. I'd much rather find that next to an assistant principal than after the count.
+
+## What It Became
+
+The district asked for a dashboard, and people there still call it one. I think of it as a tool. A dashboard is for watching a number, and school teams needed something to work through one student at a time.
+
+Underneath is a rules engine that encodes the state guidance and the district's criteria. Whenever new data lands, it checks every enrolled student, about 30,000, against those rules and keeps the evidence for each result. The student list, the evidence panel, and the coverage page all sit on top of that, and district staff and school teams each get their own version.
+
+That distinction runs through the calls in the next section. It also makes the current limit plain. The tool helps a team decide who to schedule into support, but the schedule change still happens in the student information system.
+
+## Decisions Before The Count
+
+With a few weeks left, I made a series of calls to protect the launch:
+
+- **Redesigned the school view.** School teams see a short introduction written with the district, an ELA and math breakdown, and the full student list. Dollar totals stay on the district view.
+- **Removed the REP cap from the school view.** A district leader worried that a school over its cap would read the chart as a signal to stop identifying students.
+- **Showed every enrolled student**, one row each, with separate ELA and math evidence and filters for disabilities and English learners.
+- **Cut the schedule comparison.** Matching eligibility against each student's current course codes was our strongest sales story, and too heavy to build safely before the count.
+- **Froze the code** before the district presented the tool to its leadership.
+
+## A Scary Week
+
+Two weeks before launch, one middle school's count of REP-eligible students dropped from 79 the year before to 14. The district lead was understandably alarmed. Because every flag carried its evidence, the cause was easy to find. The tool was applying the state rule that sets a benchmark score aside for REP when a state test score exists, and last year's spreadsheet had counted a local risk score where the guidance calls for a teacher recommendation. By Monday he was excited again, and he presented the tool to district leadership at the end of the month.
+
+That week is the clearest argument I have for building the explanation before the total. A surprising number became a conversation about the rules instead of a reason to stop trusting the tool.
+
+## Result And Impact
+
+We launched in late September, ahead of the October count. On the day the district presented it to its leaders, 74 staff opened it. From October 1 to 28, 35 district and school staff accounts used the tool across 89 sessions, most of them in the first week.
+
+How they used it mattered as much as how many. Since the first district users signed in on August 12, 90 staff have used it. More than half came back on a second day, and at least 63 opened a student's evidence panel. Together they made more than 9,000 clicks, filters, and sorts against 453 page loads. That's about 20 per page, which is what working down a list looks like.
+
+After the count, the district told us its EIP and REP counts came in lower than the year before, and that it was fine with that because they were accurate now. Even with enrollment down about 80 students, its total funding from the count went up. The district credited the awareness that came out of building the tool together, along with its own training, for better coding across every program. That included gifted students sitting in gifted classrooms but scheduled under general education course codes.
+
+> "I feel really confident that the kids that are in place, if we were to be audited, we have the data in place to support their placement." - The district lead who brought us the idea
+
+It also showed up somewhere I didn't expect. Staff kept using it after the count, and the elementary assistant principal now pulls it up in intervention meetings.
+
+> "The dashboard has also provided information for crucial conversations with teachers about testing performance, grades, and classroom performance." - An elementary assistant principal
+
+And the work I'd put on hold came back. By October, the district's assessments, grades, and enrollment were flowing into one record per student and staying current. Add the attendance and behavior data the district already sent us, and that's most of an MTSS view. I picked the MTSS work back up on that foundation, starting with Tier 2 intervention dashboards demoed on the district's real data. A district we started working with last month asked for exactly that in our kickoff call: one screen with a student's attendance, behavior, and academics.
+
+## Reflection
+
+The follow-up interviews after the count were humbling in a useful way. Several schools used the tool to check lists they had already built. One elementary lead put it simply: "We kind of had the cart before the horse this time." The tool arrived mid-cycle, and the real decisions happen in late spring and the first weeks of school. So the work for March is about getting into the decision earlier, with fresher benchmark data, a column showing who already receives EIP, and a heads-up when new scores land.
+
+I'd also go to the buildings sooner. I spent months with the district team, and the most important reframe came from a few hours in schools. My working model now is that districts buy and buildings use, and each needs its own version of the product.
+
+And I'd ask for help earlier. I carried too much of the build myself during the push to launch, and it crowded out other work. Scott wanted more of it the whole time, and our cadence is better for it as we head into March.
