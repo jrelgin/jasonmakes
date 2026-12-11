@@ -9,6 +9,7 @@ import {
   DotSkyCache,
   DotSkyConfig,
   MoonCrescentConfig,
+  SceneLook,
   SkyMode,
 } from "./types";
 
@@ -17,64 +18,92 @@ type RNG = () => number;
 
 // ─── Sky mode helpers ────────────────────────────────────────────
 
-const SKY_BASE_FILL: Record<SkyMode, string> = {
-  // Close to the dot colors, so the gaps between dots don't sparkle.
-  day: "#9AC4D5",
-  night: "#101018",
-  dusk: "#101018",
+/** Night and dusk base fill; the day fill comes from the look. */
+const DARK_SKY_FILL = "#101018";
+
+/** Everything about the day sky and sun that differs between looks. */
+interface SkyStyle {
+  /** Day sky base fill under the dot field. */
+  dayFill: string;
+  /** Day sky dot colors. */
+  dayBlues: readonly string[];
+  /** Day sky dots are this many times the base size (fewer, larger dots). */
+  daySkyDotScale: number;
+  /** Day sky dot jitter, as a share of ring spacing; lower reads calmer. */
+  daySkyDotJitter: number;
+  /** How far into sunRingGradient the sun reaches. */
+  sunGradientStops: number;
+  /** Sun dot diameter at the center ring, in px. */
+  sunDotBase: number;
+  /** Sun dot growth per ring, in px. */
+  sunDotGrowth: number;
+  /** Spacing between sun rings, in px. Wider means fewer rings and dots. */
+  sunRingSpacing: number;
+  /** Gap between sun dots along a ring, as a multiple of dot size. */
+  sunDotPitch: number;
+  /** Sun center height as a share of the horizon's y (1 = on the horizon). */
+  sunHeight: number;
+  /** Sun radius as a share of the distance to the farthest sky corner. */
+  sunReach: number;
+  /** Ring position (0–1) where the sun starts dissolving into the sky. */
+  sunFadeStart: number;
+  /** Sun dot multiplier on mobile widths, where the sun has fewer rings. */
+  mobileSunDotScale: number;
+}
+
+const SKY_STYLES: Record<SceneLook, SkyStyle> = {
+  // Homepage: a quiet field under the cards. Soft, close blues over a
+  // matching base (so the gaps don't sparkle); a small sun low on the
+  // horizon that stops at deep orange and fades early.
+  calm: {
+    dayFill: "#9AC4D5",
+    dayBlues: DOT_EARTH_TONES.backgroundBlue,
+    daySkyDotScale: 2.2,
+    daySkyDotJitter: 0.15,
+    sunGradientStops: 13, // through "#C04800"
+    sunDotBase: 3.2,
+    sunDotGrowth: 0.2,
+    sunRingSpacing: 19,
+    sunDotPitch: 1.1,
+    sunHeight: 0.95,
+    sunReach: 0.5,
+    sunFadeStart: 0.45,
+    mobileSunDotScale: 1.35,
+  },
+  // The artwork: white sky with bright river-blue dots, and a sun whose
+  // rings sweep the whole sky through the full gradient to rust.
+  vivid: {
+    dayFill: "#FFFFFF",
+    dayBlues: DOT_EARTH_TONES.backgroundBlueVivid,
+    daySkyDotScale: 1,
+    daySkyDotJitter: 0.4,
+    sunGradientStops: DOT_EARTH_TONES.sunRingGradient.length,
+    sunDotBase: 2.5,
+    sunDotGrowth: 0.28,
+    sunRingSpacing: 14,
+    sunDotPitch: 1.2,
+    sunHeight: 0.88,
+    sunReach: 1,
+    sunFadeStart: 0.78,
+    mobileSunDotScale: 2,
+  },
 };
 
-function getBackgroundColors(skyMode: SkyMode): readonly string[] {
-  switch (skyMode) {
-    case "night":
-      return DOT_EARTH_TONES.backgroundDusk;
-    case "dusk":
-      return DOT_EARTH_TONES.backgroundDusk;
-    default:
-      return DOT_EARTH_TONES.backgroundBlue;
-  }
+function getBackgroundColors(
+  skyMode: SkyMode,
+  style: SkyStyle,
+): readonly string[] {
+  return skyMode === "day" ? style.dayBlues : DOT_EARTH_TONES.backgroundDusk;
 }
 
 // ─── Dot sky config generation ───────────────────────────────────
-
-/** How far into sunRingGradient the sun reaches (through "#C04800"). */
-const SUN_GRADIENT_STOPS = 13;
-
-/** Sun dot diameter at the center ring, in px. */
-const SUN_DOT_BASE = 3.2;
-
-/**
- * Sun dot growth per ring, in px. Dots grow outward so the core stays fine
- * and the outer rings approach the sky dots' size and blend into them.
- */
-const SUN_DOT_GROWTH = 0.2;
-
-/** Day sky dots are this many times the base size, so there are far fewer. */
-const DAY_SKY_DOT_SCALE = 2.2;
-
-/** Day sky dot jitter, as a share of ring spacing; lower reads calmer. */
-const DAY_SKY_DOT_JITTER = 0.15;
-
-/** Spacing between sun rings, in px. Wider means fewer rings and dots. */
-const SUN_RING_SPACING = 19;
-
-/** Gap between sun dots along a ring, as a multiple of dot size (1 = touching). */
-const SUN_DOT_PITCH = 1.1;
-
-/** Sun center height as a share of the horizon's y (1 = on the horizon). */
-const SUN_HEIGHT = 0.95;
-
-/** Sun radius as a share of the distance to the farthest sky corner. */
-const SUN_REACH = 0.5;
-
-/** Ring position (0–1) where the sun starts dissolving into the blue sky. */
-const SUN_FADE_START = 0.45;
 
 function createDotSkyConfig(
   dimensions: Dimensions,
   horizonY: number,
   seed: number,
   skyMode: SkyMode,
+  style: SkyStyle,
 ): DotSkyConfig {
   const { width } = dimensions;
 
@@ -82,24 +111,25 @@ function createDotSkyConfig(
   // Large outerRadius ensures concentric arcs sweep the full sky from this anchor point.
   const cx = width * 0.75;
   // Just above the horizon, so the sun sits low and partly set behind the sea.
-  const cy = horizonY * SUN_HEIGHT;
+  const cy = horizonY * style.sunHeight;
   // A share of the distance to the farthest sky corner: the sun sits in part
   // of the sky and the blue dot field carries the rest.
   const outerRadius = Math.ceil(
-    Math.sqrt(Math.max(cx, width - cx) ** 2 + cy ** 2) * SUN_REACH,
+    Math.sqrt(Math.max(cx, width - cx) ** 2 + cy ** 2) * style.sunReach,
   );
   const innerRadius = Math.max(14, horizonY * 0.02);
-  const ringCount = Math.round((outerRadius - innerRadius) / SUN_RING_SPACING);
+  const ringCount = Math.round(
+    (outerRadius - innerRadius) / style.sunRingSpacing,
+  );
   const ringSpacing = (outerRadius - innerRadius) / ringCount;
 
   // On mobile the sun has far fewer rings (the sky is smaller), so its dots
-  // stay small; a modest bump keeps it from vanishing without turning it
-  // into big, busy dots. Ring count/spacing are unchanged.
-  const dotScale = isMobileWidth(width) ? 1.35 : 1;
+  // stay small; a bump keeps it solid. Ring count/spacing are unchanged.
+  const dotScale = isMobileWidth(width) ? style.mobileSunDotScale : 1;
 
-  // Map the sun gradient across ringCount, stopping at deep orange: the
-  // rust-to-brown tail made big, dark dots that dominated the page.
-  const gradientLen = SUN_GRADIENT_STOPS;
+  // Map the sun gradient across ringCount. The calm look stops at deep
+  // orange: the rust-to-brown tail made big, dark dots under the cards.
+  const gradientLen = style.sunGradientStops;
   const colors: string[] = Array.from({ length: ringCount }, (_, i) => {
     const t = i / Math.max(1, ringCount - 1);
     const idx = Math.min(gradientLen - 1, Math.floor(t * (gradientLen - 1)));
@@ -111,8 +141,11 @@ function createDotSkyConfig(
     ringCount,
     innerRadius,
     ringSpacing,
-    dotSize: SUN_DOT_BASE, // base; grows per ring in the draw function
+    dotSize: style.sunDotBase, // base; grows per ring in the draw function
     dotScale,
+    dotGrowth: style.sunDotGrowth,
+    dotPitch: style.sunDotPitch,
+    fadeStart: style.sunFadeStart,
     colors,
   };
 
@@ -327,21 +360,21 @@ export function drawNoisyRingSun(
 
     // Dot size grows linearly with ring index; outer rings have larger, bolder
     // dots. dotScale (>1 on mobile) keeps the dots bold on small viewports.
-    const dotSize = (config.dotSize + ringIdx * SUN_DOT_GROWTH) * dotScale;
+    const dotSize = (config.dotSize + ringIdx * config.dotGrowth) * dotScale;
     const dotRadius = dotSize / 2;
 
     // Moderate density — background will show through outer rings naturally
     const circumference = 2 * Math.PI * baseRadius;
     const dotCount = Math.max(
       12,
-      Math.floor(circumference / (dotSize * SUN_DOT_PITCH)),
+      Math.floor(circumference / (dotSize * config.dotPitch)),
     );
 
     // Outer rings fade to transparent so warm dots dissolve into the sky.
-    // Inner rings: full opacity. Past SUN_FADE_START: fade to 0 with a
-    // smooth power curve, so the sun is a glow rather than the whole sky.
+    // Inner rings: full opacity. Past fadeStart: fade to 0 with a smooth
+    // power curve.
     const ringT = ringIdx / Math.max(1, ringCount - 1);
-    const fadeStart = SUN_FADE_START;
+    const { fadeStart } = config;
     const fadeFactor =
       ringT < fadeStart
         ? 1.0
@@ -539,11 +572,13 @@ export function createDotSkyCache(
   horizonY: number,
   seed: number,
   skyMode: SkyMode = "day",
+  look: SceneLook = "calm",
 ): DotSkyCacheResult {
   const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
   const canvasHeight = Math.ceil(horizonY + 2);
 
-  const config = createDotSkyConfig(dimensions, horizonY, seed, skyMode);
+  const style = SKY_STYLES[look];
+  const config = createDotSkyConfig(dimensions, horizonY, seed, skyMode, style);
 
   // Sky background canvas (base fill + dot field)
   const offscreen = createOffscreenCanvas(
@@ -583,12 +618,12 @@ export function createDotSkyCache(
   if (skyMode === "dusk") {
     // Dusk: horizontal gradient base fill — light (right/sun) to dark (left/moon)
     const grad = ctx.createLinearGradient(0, 0, dimensions.width, 0);
-    grad.addColorStop(0, SKY_BASE_FILL.dusk); // dark left
+    grad.addColorStop(0, DARK_SKY_FILL); // dark left
     grad.addColorStop(0.5, "#404858"); // mid blend
-    grad.addColorStop(1, SKY_BASE_FILL.day); // light right
+    grad.addColorStop(1, style.dayFill); // light right
     ctx.fillStyle = grad;
   } else {
-    ctx.fillStyle = SKY_BASE_FILL[skyMode];
+    ctx.fillStyle = skyMode === "day" ? style.dayFill : DARK_SKY_FILL;
   }
   ctx.fillRect(0, 0, dimensions.width, horizonY + 2);
 
@@ -603,7 +638,7 @@ export function createDotSkyCache(
       centerX,
       centerY,
       bgGen.rng,
-      DOT_EARTH_TONES.backgroundBlue,
+      style.dayBlues,
       DOT_EARTH_TONES.backgroundDusk,
       dimensions.width * 0.5,
     );
@@ -618,11 +653,11 @@ export function createDotSkyCache(
       bgCenter.x,
       bgCenter.y,
       bgGen.rng,
-      getBackgroundColors(skyMode),
+      getBackgroundColors(skyMode, style),
       undefined,
       undefined,
-      skyMode === "day" ? DAY_SKY_DOT_SCALE : 1,
-      skyMode === "day" ? DAY_SKY_DOT_JITTER : 0.4,
+      skyMode === "day" ? style.daySkyDotScale : 1,
+      skyMode === "day" ? style.daySkyDotJitter : 0.4,
     );
   }
 

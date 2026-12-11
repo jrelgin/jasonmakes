@@ -16,6 +16,7 @@ import {
 import type {
   GlitchParams,
   Palette,
+  SceneLook,
   SceneState,
   SkyMode,
   SunAnimationParams,
@@ -48,14 +49,13 @@ const THEME_PALETTES: Record<ThemeKey, Palette> = {
   twilight: TWILIGHT,
 };
 
-const PRODUCTION_SETTINGS: Record<
-  ThemeKey,
-  {
-    waveScale: number;
-    sunAnimations: SunAnimationParams;
-    glitchParams: GlitchParams;
-  }
-> = {
+interface ThemeSettings {
+  waveScale: number;
+  sunAnimations: SunAnimationParams;
+  glitchParams: GlitchParams;
+}
+
+const PRODUCTION_SETTINGS: Record<ThemeKey, ThemeSettings> = {
   hokusai: {
     waveScale: 1,
     sunAnimations: {
@@ -129,6 +129,39 @@ const PRODUCTION_SETTINGS: Record<
   },
 };
 
+/**
+ * The vivid look (the standalone artwork) keeps the day sun alive: a pulsing
+ * glow, rings radiating out across the sky, and a shimmer.
+ */
+const VIVID_DAY_SUN_ANIMATIONS: SunAnimationParams = {
+  pulsingGlow: {
+    enabled: true,
+    speed: 0.7,
+    intensity: 0.95,
+  },
+  radiatingRings: {
+    enabled: true,
+    speed: 1.8,
+    intensity: 0.85,
+  },
+  rotation: {
+    enabled: false,
+    speed: 0.1,
+  },
+  shimmer: {
+    enabled: true,
+    intensity: 1,
+  },
+};
+
+function getSettings(look: SceneLook, key: ThemeKey): ThemeSettings {
+  const settings = PRODUCTION_SETTINGS[key];
+  if (look === "vivid" && key === "hokusai") {
+    return { ...settings, sunAnimations: VIVID_DAY_SUN_ANIMATIONS };
+  }
+  return settings;
+}
+
 function getCanvasDpr(skyMode: SkyMode): number {
   const maxDpr =
     skyMode === "night" ? MAX_NIGHT_CANVAS_DPR : MAX_DAY_CANVAS_DPR;
@@ -143,7 +176,15 @@ function skyModeFromTheme(key: ThemeKey): SkyMode {
   return key === "twilight" ? "night" : "day";
 }
 
-export function SeascapeCanvas() {
+interface SeascapeCanvasProps {
+  /** "calm" (default) is the homepage backdrop; "vivid" is the artwork. */
+  look?: SceneLook;
+}
+
+export function SeascapeCanvas({ look = "calm" }: SeascapeCanvasProps = {}) {
+  const initialSettings = getSettings(look, "hokusai");
+  const lookRef = useRef<SceneLook>(look);
+  lookRef.current = look;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const ctxRef = useRef<CanvasRenderingContext2D | null>(null);
   const sceneRef = useRef<SceneState | null>(null);
@@ -151,24 +192,20 @@ export function SeascapeCanvas() {
   const lastTimeRef = useRef<number>(0);
   const pausedRef = useRef(false);
   const paletteRef = useRef<Palette>(HOKUSAI);
-  const waveScaleRef = useRef<number>(PRODUCTION_SETTINGS.hokusai.waveScale);
+  const waveScaleRef = useRef<number>(initialSettings.waveScale);
   const sunAnimationsRef = useRef<SunAnimationParams>(
-    PRODUCTION_SETTINGS.hokusai.sunAnimations,
+    initialSettings.sunAnimations,
   );
   const skyModeRef = useRef<SkyMode>("day");
   const tentaclesImgRef = useRef<HTMLImageElement | null>(null);
-  const glitchParamsRef = useRef<GlitchParams>(
-    PRODUCTION_SETTINGS.hokusai.glitchParams,
-  );
+  const glitchParamsRef = useRef<GlitchParams>(initialSettings.glitchParams);
   const [activeTheme, setActiveTheme] = useState<ThemeKey>("hokusai");
-  const [waveScale, setWaveScale] = useState(
-    PRODUCTION_SETTINGS.hokusai.waveScale,
-  );
+  const [waveScale, setWaveScale] = useState(initialSettings.waveScale);
   const [sunAnimations, setSunAnimations] = useState<SunAnimationParams>(
-    PRODUCTION_SETTINGS.hokusai.sunAnimations,
+    initialSettings.sunAnimations,
   );
   const [glitchParams, setGlitchParams] = useState<GlitchParams>(
-    PRODUCTION_SETTINGS.hokusai.glitchParams,
+    initialSettings.glitchParams,
   );
 
   const attachTentacleGlitch = useCallback(() => {
@@ -195,7 +232,7 @@ export function SeascapeCanvas() {
 
   const applyTheme = useCallback(
     (key: ThemeKey, keepSeed = true) => {
-      const settings = PRODUCTION_SETTINGS[key];
+      const settings = getSettings(lookRef.current, key);
       const palette = THEME_PALETTES[key];
       paletteRef.current = palette;
       skyModeRef.current = skyModeFromTheme(key);
@@ -236,6 +273,7 @@ export function SeascapeCanvas() {
         settings.waveScale,
         skyModeRef.current,
         dpr,
+        lookRef.current,
       );
       preserveSunAnimations();
       attachTentacleGlitch();
@@ -279,6 +317,7 @@ export function SeascapeCanvas() {
         waveScaleRef.current,
         skyModeRef.current,
         dpr,
+        lookRef.current,
       );
     }
     preserveSunAnimations();
@@ -302,6 +341,7 @@ export function SeascapeCanvas() {
         palette,
         value,
         sceneRef.current.config.renderScale,
+        sceneRef.current.config.look,
       );
     }
   }, []);

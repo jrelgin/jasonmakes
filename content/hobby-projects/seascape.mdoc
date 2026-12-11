@@ -1,0 +1,53 @@
+---
+title: Seascape
+status: published
+excerpt: >-
+  A living ukiyo-e seascape: seigaiha waves under a dotted sun by day, and
+  a sea beast glitching under a crescent moon by night.
+publishDate: 2026-06-01
+heroImage: /images/hobby-projects/seascape/heroImage.png
+projectType: Art
+projectStatus: Live
+builtWith:
+  - Canvas 2D
+  - TypeScript
+  - React
+highlights:
+  - >-
+    Twelve rows of seigaiha waves drift and breathe, drawn bigger and bolder
+    toward the viewer.
+  - >-
+    By day the sun is thousands of dots in wobbling rings that sweep the
+    whole sky.
+  - >-
+    At night a sea beast rises behind the waves, glitching in bursts while the
+    sea keeps moving smoothly.
+liveUrl: /art/seascape
+sortOrder: 14
+tags:
+  - Art
+  - Generative
+  - Canvas
+---
+
+## Why I Built It
+
+This started as kind of a crazy experiment. I wanted to try procedural generation, the thing No Man's Sky uses to build whole worlds out of a seed, and see what I could get the browser to make on its own.
+
+That turned into playing with patterns. I'd seen a Godzilla poster with these stacked, scalloped waves, and I went and found out what the style was called: seigaiha. That became the sea.
+
+Then I wanted to blend it with an art style that was totally different, and I got into Aboriginal dot art for the sky. The sun and the sky are all dots, laid out in rings. Most of it was just trying to get a few very different things to sit together in one picture, and I had a lot of fun building it.
+
+Once the night scene finally felt in harmony, I wanted to put something in it that was completely out of place. That's how I came up with the sea beast.
+
+It ran as the homepage of this site for a while. The homepage needed to carry words, so I calmed it down there. This page keeps it at full strength.
+
+## How It Works
+
+Everything is drawn on a single canvas in the browser. The sea is rows of concentric arches (seigaiha), each row pre-drawn once as a tile and slid sideways and up and down every frame. The sky is a field of dots laid out in rings around the sun, with noise bending each ring so it wobbles like it was painted by hand.
+
+Switch the site to night and the sun gives way to a crescent moon and the sea beast appears between the waves. Its glitch, made of displaced blocks, colour splits and scan lines, steps at its own choppy rate while the waves run at a smooth 30 frames a second.
+
+## What I Like About It
+
+The night scene took the most work. The glitch first read the canvas back every frame, which made Safari crawl along at about four frames a second. Now it rebuilds the pixels it needs from the layers it already drew, so it never reads the screen, and it got cheap enough to run alongside smooth waves.
