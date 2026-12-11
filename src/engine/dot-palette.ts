@@ -71,6 +71,18 @@ export const DOT_EARTH_TONES = {
   ] as const,
 
   /**
+   * Bright river blue variants — the vivid look's day sky, over white.
+   */
+  backgroundBlueVivid: [
+    "#5CA3C1", // primary river blue
+    "#6DB5D2", // lighter blue
+    "#4D8EAC", // darker blue
+    "#74BFDC", // bright blue highlight
+    "#5FA8C8", // mid blue
+    "#509EBB", // cooler blue
+  ] as const,
+
+  /**
    * Dark blue-grey variants — dusk sky background dot field.
    * Matches the near-black Eraser palette aesthetic.
    */

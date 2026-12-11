@@ -2,6 +2,14 @@
 
 export type SkyMode = "day" | "night" | "dusk";
 
+/**
+ * How loud the scene is. "calm" is the homepage backdrop: soft day sky, a
+ * small low sun, low-contrast sea lines, so text cards sit on top. "vivid" is
+ * the standalone artwork (/art/seascape): white sky with bright river-blue
+ * dots, a sun that fills the sky, full-contrast foam lines.
+ */
+export type SceneLook = "calm" | "vivid";
+
 export interface Vec2 {
   x: number;
   y: number;
@@ -33,6 +41,7 @@ export interface SceneConfig {
   renderScale: number;
   palette: Palette;
   skyMode: SkyMode;
+  look: SceneLook;
   /** When set, every time-driven motion repeats exactly every N seconds
    *  (used to export a seamless loop). Undefined = free-running. */
   loopDuration?: number;
@@ -58,6 +67,12 @@ export interface DotCircleFormation {
   /** Multiplier applied to per-dot size (default 1). Used to render bolder dots
    *  on small viewports so the sun reads solid instead of washed-out. */
   dotScale?: number;
+  /** Dot diameter added per ring, in px (dots grow outward). */
+  dotGrowth: number;
+  /** Gap between dots along a ring, as a multiple of dot size (1 = touching). */
+  dotPitch: number;
+  /** Ring position (0–1) where the sun starts fading into the sky. */
+  fadeStart: number;
   colors: string[];
 }
 

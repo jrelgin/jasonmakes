@@ -4,6 +4,7 @@ import { createOffscreenCanvas } from "./offscreen";
 import {
   Dimensions,
   Palette,
+  SceneLook,
   SeaPatternCache,
   SeaPatternCacheRow,
 } from "./types";
@@ -114,10 +115,21 @@ function drawWaveUnit(
 
 /**
  * Foam-line weight and opacity for a wave row, heavier toward the viewer.
- * Kept low-contrast on purpose: the sea is texture under the homepage cards
- * and the sky is the one picture. At full strength the two patterns competed.
+ * The calm look keeps it low-contrast on purpose: there the sea is texture
+ * under the homepage cards and the sky is the one picture; at full strength
+ * the two patterns competed. The vivid look (the standalone artwork) draws
+ * the lines at full strength.
  */
-function rowLineStyle(depthT: number): { lineWidth: number; alpha: number } {
+function rowLineStyle(
+  depthT: number,
+  look: SceneLook = "calm",
+): { lineWidth: number; alpha: number } {
+  if (look === "vivid") {
+    return {
+      lineWidth: 0.8 + depthT * depthT * 2.5,
+      alpha: 0.2 + depthT * 0.6,
+    };
+  }
   return {
     lineWidth: 0.7 + depthT * depthT * 1.4,
     alpha: 0.1 + depthT * 0.18,
@@ -204,6 +216,7 @@ export function createSeaPatternCache(
   palette: Palette,
   waveScale = 1,
   renderScale = 1,
+  look: SceneLook = "calm",
 ): SeaPatternCache | null {
   const { height } = dimensions;
   const seaHeight = height - horizonBaseY;
@@ -220,7 +233,7 @@ export function createSeaPatternCache(
     const spacing = rawSpacings[rowIndex] * spacingScale;
     const radius = spacing * 1.15;
     const lineCount = Math.round(3 + depthT * 3);
-    const { lineWidth, alpha } = rowLineStyle(depthT);
+    const { lineWidth, alpha } = rowLineStyle(depthT, look);
 
     const bandCount = 4;
     const bandIndex = Math.min(Math.floor(depthT * bandCount), bandCount - 1);

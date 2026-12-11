@@ -8,6 +8,7 @@ import {
   Dimensions,
   Palette,
   SceneConfig,
+  SceneLook,
   SceneState,
   SkyMode,
   SunOverlayConfig,
@@ -95,6 +96,7 @@ export function createScene(
   waveScale?: number,
   skyMode?: SkyMode,
   renderScale = 1,
+  look: SceneLook = "calm",
 ): SceneState {
   const actualSeed = seed ?? Math.floor(Math.random() * 999999);
   const { noise2D, rng } = createNoiseGenerators(actualSeed);
@@ -115,6 +117,7 @@ export function createScene(
     renderScale,
     palette: resolvedPalette,
     skyMode: resolvedSkyMode,
+    look,
   };
 
   const horizonBaseY = horizonRatio * dimensions.height;
@@ -130,6 +133,7 @@ export function createScene(
     horizonBaseY,
     actualSeed,
     resolvedSkyMode,
+    look,
   );
 
   // Sun overlay only needed in day/dusk modes (sun visible)
@@ -155,6 +159,7 @@ export function createScene(
     resolvedPalette,
     config.waveScale,
     config.renderScale,
+    look,
   );
 
   return {
@@ -193,5 +198,6 @@ export function resizeScene(
     state.config.waveScale,
     state.config.skyMode,
     state.config.renderScale,
+    state.config.look,
   );
 }
