@@ -152,10 +152,9 @@
   backdrop-filter: blur(10px);
 }
 
-/* Reading sheet — the inner pages' content panel. Same glass as the homepage
- * panels (.home-glass, .daily-profile-panel in globals.css): hairline border,
- * 6px radius, frosted ground, no shadow, so every surface on the site reads as
- * one family. Only the padding is roomier, for long-form copy. */
+/* Reading sheet — the inner pages' content panel: hairline border, 6px radius,
+ * frosted ground (the --home-glass tokens in globals.css), no shadow. The
+ * padding is roomy, for long-form copy. */
 .read-veil {
   border: 1px solid var(--home-glass-border);
   border-radius: 6px;
