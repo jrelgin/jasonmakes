@@ -230,6 +230,59 @@ body {
   backdrop-filter: blur(14px) saturate(1.1);
 }
 
+/* Art page caption (/art/seascape): a small label card in the corner, so the
+   piece is the page. Uses the homepage glass. */
+.art-caption {
+  position: fixed;
+  left: 1rem;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 40;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-width: calc(100vw - 2rem);
+  padding: 0.875rem 1rem;
+  animation: home-rise 1100ms cubic-bezier(0.19, 1, 0.22, 1) both;
+}
+
+.art-caption__title {
+  margin: 0;
+  font-family: var(--font-gloock), serif;
+  font-size: 1.5rem;
+  font-weight: 400;
+  line-height: 1.1;
+  color: var(--u-ink-strong);
+}
+
+.art-caption__sub {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--u-ink-muted);
+}
+
+.art-caption__more {
+  color: var(--u-ink-strong);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  white-space: nowrap;
+}
+
+.art-caption__more:hover,
+.art-caption__more:focus-visible {
+  text-decoration-color: currentColor;
+}
+
+@media (min-width: 768px) {
+  .art-caption {
+    left: 1.5rem;
+    bottom: 1.5rem;
+  }
+}
+
 /* Intro ------------------------------------------------------------------- */
 .home-intro {
   container-type: inline-size;

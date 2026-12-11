@@ -101,8 +101,10 @@ export default async function Page({ params }: Params) {
                   <a
                     key={action.href}
                     href={action.href}
-                    target="_blank"
-                    rel="noreferrer"
+                    // Pages on this site (e.g. /art/seascape) open in place.
+                    {...(action.href?.startsWith("/")
+                      ? {}
+                      : { target: "_blank", rel: "noreferrer" })}
                     className="inline-flex min-h-10 items-center rounded border border-[var(--u-panel-border)] bg-[var(--u-panel)] px-4 text-sm font-semibold text-[var(--u-ink-strong)] transition hover:border-[var(--u-accent)] hover:text-[var(--u-accent)]"
                   >
                     {action.label}
