@@ -978,6 +978,45 @@ html:has(.home-seascape) body {
   animation: home-window-fade 600ms ease 1000ms both;
 }
 
+/* Phones: the open window grows to the readings' full height (--win-fit, set
+   by HomeWindow) and the page does all the scrolling. A scroller nested in a
+   scrolling page fights the reader's thumb, so there's no inner scroll here
+   and no scroll cues. */
+@media (max-width: 767px) {
+  .home-window[data-state="open"] .home-window__stage {
+    height: max(var(--win), var(--win-fit, var(--win-open)));
+  }
+
+  /* Clears the fixed navigation when the window is scrolled to its top. */
+  .home-window__frame {
+    scroll-margin-top: 5.5rem;
+  }
+
+  /* Stops in rem, not %, so a tall window darkens as quickly as a short one. */
+  .home-window__deep {
+    background: linear-gradient(
+      180deg,
+      rgba(6, 13, 28, 0.3) 0,
+      rgba(6, 13, 28, 0.8) 7rem,
+      rgba(6, 13, 28, 0.92) 19rem,
+      rgba(4, 10, 22, 0.97) 100%
+    );
+  }
+
+  .home-window__scroller,
+  .home-window__panel[data-at-end="true"] .home-window__scroller,
+  .home-window__panel[data-overflow="false"] .home-window__scroller {
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .home-window__rail,
+  .home-window__hint {
+    display: none;
+  }
+}
+
 @keyframes home-window-fade {
   from {
     opacity: 0;

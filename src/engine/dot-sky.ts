@@ -2,7 +2,11 @@ import { getCanvas2DContext } from "./canvas";
 import { DOT_EARTH_TONES } from "./dot-palette";
 import { createNoiseGenerators } from "./noise";
 import { createOffscreenCanvas } from "./offscreen";
-import { getNightMoonCenterX, isMobileWidth } from "./responsive";
+import {
+  getDaySunCenterX,
+  getNightMoonCenterX,
+  isMobileWidth,
+} from "./responsive";
 import {
   Dimensions,
   DotCircleFormation,
@@ -104,12 +108,14 @@ function createDotSkyConfig(
   seed: number,
   skyMode: SkyMode,
   style: SkyStyle,
+  look: SceneLook,
 ): DotSkyConfig {
   const { width } = dimensions;
 
-  // Sun center low over the waterline, offset to the right.
+  // Sun center low over the waterline, centred in the homepage window (right of
+  // centre beside the content, mid-screen once the page stacks).
   // Large outerRadius ensures concentric arcs sweep the full sky from this anchor point.
-  const cx = width * 0.75;
+  const cx = getDaySunCenterX(width, look);
   // Just above the horizon, so the sun sits low and partly set behind the sea.
   const cy = horizonY * style.sunHeight;
   // A share of the distance to the farthest sky corner: the sun sits in part
@@ -578,7 +584,14 @@ export function createDotSkyCache(
   const canvasHeight = Math.ceil(horizonY + 2);
 
   const style = SKY_STYLES[look];
-  const config = createDotSkyConfig(dimensions, horizonY, seed, skyMode, style);
+  const config = createDotSkyConfig(
+    dimensions,
+    horizonY,
+    seed,
+    skyMode,
+    style,
+    look,
+  );
 
   // Sky background canvas (base fill + dot field)
   const offscreen = createOffscreenCanvas(
