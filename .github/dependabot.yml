@@ -1,0 +1,18 @@
+version: 2
+updates:
+  - package-ecosystem: "npm" # also covers pnpm-lock.yaml
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      # One PR a week for routine minor and patch bumps.
+      minor-and-patch:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+      # Security fixes land together as soon as an advisory is published.
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
