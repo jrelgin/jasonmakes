@@ -29,7 +29,7 @@ export default async function CaseStudiesPage() {
           />
 
           {caseStudies.length === 0 ? (
-            <EmptyState>No case studies yet. Check back soon.</EmptyState>
+            <EmptyState>No case studies yet — check back soon.</EmptyState>
           ) : (
             <>
               <div className="u-rise u-rise-1 mt-14">

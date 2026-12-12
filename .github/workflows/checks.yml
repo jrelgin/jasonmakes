@@ -19,12 +19,14 @@ jobs:
       - name: Site conventions
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            base="origin/${{ github.base_ref }}"
+            node scripts/check-conventions.mjs --changed="origin/${{ github.base_ref }}"
           else
             base="${{ github.event.before }}"
             if ! git cat-file -e "$base^{commit}" 2>/dev/null; then base="HEAD~1"; fi
+            # Pushes to main include Jason's own Keystatic edits: cutting a
+            # sentence that had an em dash is his call, so only new ones count.
+            node scripts/check-conventions.mjs --changed="$base" --allow-em-dash-removal
           fi
-          node scripts/check-conventions.mjs --changed="$base"
 
       - uses: pnpm/action-setup@v4
 

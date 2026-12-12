@@ -12,6 +12,13 @@
  *   node scripts/check-conventions.mjs --hook      Claude Code Stop hook: reads
  *                                                  the hook JSON on stdin and
  *                                                  checks changed files
+ *   --allow-em-dash-removal                        with --changed: don't flag
+ *                                                  removed em dashes (CI uses
+ *                                                  it for Jason's own edits on
+ *                                                  main)
+ *
+ * Em dashes are judged on the diff, so they are only checked in the changed
+ * modes: new ones are flagged, existing ones are never touched.
  *
  * Exits 1 on any violation (2 in --hook mode, which tells Claude Code to keep
  * working and fix them). Each rule names the doc that explains it.
@@ -55,20 +62,47 @@ function git(args) {
 }
 
 /** Files changed against `base`, plus anything staged, unstaged or untracked. */
-export function changedFiles(base = "origin/main") {
+/** The commit to compare against: the merge base with `base`, else HEAD. */
+export function resolveBase(base = "origin/main") {
+  try {
+    return git(["merge-base", base, "HEAD"]);
+  } catch {
+    // No such base (a fresh clone without origin/main): fall back to HEAD.
+    return "HEAD";
+  }
+}
+
+/** Files changed since `fromCommit`, including uncommitted and untracked. */
+export function changedFiles(fromCommit = resolveBase()) {
   const lines = new Set();
   const add = (out) => {
     for (const line of out.split("\n")) if (line) lines.add(line);
   };
-  try {
-    const mergeBase = git(["merge-base", base, "HEAD"]);
-    add(git(["diff", "--name-only", "--diff-filter=d", mergeBase]));
-  } catch {
-    // No such base (a fresh clone without origin/main): fall back to HEAD.
-  }
+  add(git(["diff", "--name-only", "--diff-filter=d", fromCommit]));
   add(git(["diff", "--name-only", "--diff-filter=d", "HEAD"]));
   add(git(["ls-files", "--others", "--exclude-standard"]));
   return [...lines].filter((f) => existsSync(path.join(ROOT, f)));
+}
+
+const isTracked = (file) => {
+  try {
+    git(["ls-files", "--error-unmatch", file]);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/** Unified diff (no context) of `file`'s working copy against `fromCommit`. */
+function fileDiff(file, fromCommit) {
+  if (!isTracked(file)) {
+    return read(file)
+      .split("\n")
+      .map((l) => `+${l}`)
+      .join("\n")
+      .replace(/^/, "@@ -0,0 +1 @@\n");
+  }
+  return git(["diff", "-U0", fromCommit, "--", file]);
 }
 
 const read = (file) => readFileSync(path.join(ROOT, file), "utf8");
@@ -162,28 +196,6 @@ function cssRules(css) {
 // ---------------------------------------------------------------------------
 
 const rules = [
-  {
-    id: "no-em-dash-in-copy",
-    doc: "docs/conventions.md#writing",
-    scope: (f) => isContent(f) || isUiSource(f),
-    check(file) {
-      const text = isUiSource(file) ? stripComments(read(file)) : read(file);
-      const out = [];
-      for (
-        let i = text.indexOf(EM_DASH);
-        i !== -1;
-        i = text.indexOf(EM_DASH, i + 1)
-      ) {
-        out.push({
-          file,
-          line: lineOf(text, i),
-          message:
-            "Em dash in published copy. Rewrite the sentence (a full stop, a comma, or parentheses); don't just swap in a colon.",
-        });
-      }
-      return out;
-    },
-  },
   {
     id: "key-points-length",
     doc: "docs/conventions.md#key-points",
@@ -434,6 +446,104 @@ const repoRules = [
   },
 ];
 
+/** Em dashes in a line of copy, ignoring code comments in source files. */
+function emDashesInLine(line, isSource) {
+  let text = line;
+  if (isSource) {
+    if (/^\s*\*/.test(text)) return 0; // inside a block comment
+    text = stripComments(text).replace(/\/\*.*$/, "");
+  }
+  return text.split(EM_DASH).length - 1;
+}
+
+/**
+ * Line numbers of em dashes added (new file) and removed (old file) in a
+ * `git diff -U0`. An edited line that keeps its em dash counts as neither.
+ */
+export function emDashChanges(diff, { isSource = false } = {}) {
+  const added = [];
+  const removed = [];
+  const text = {};
+  let oldLine = 0;
+  let newLine = 0;
+  for (const line of diff.split("\n")) {
+    const hunk = line.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/);
+    if (hunk) {
+      oldLine = Number(hunk[1]);
+      newLine = Number(hunk[2]);
+      continue;
+    }
+    if (line.startsWith("+++") || line.startsWith("---")) continue;
+    if (line.startsWith("+")) {
+      const n = emDashesInLine(line.slice(1), isSource);
+      for (let i = 0; i < n; i++) added.push(newLine);
+      if (n > 0) text[newLine] = line.slice(1).trim();
+      newLine++;
+    } else if (line.startsWith("-")) {
+      const n = emDashesInLine(line.slice(1), isSource);
+      for (let i = 0; i < n; i++) removed.push(oldLine);
+      oldLine++;
+    }
+  }
+  // Net them out so rewording a sentence that keeps its em dash is fine.
+  const net = added.length - removed.length;
+  return {
+    added: net > 0 ? added.slice(-net) : [],
+    removed: net < 0 ? removed.slice(net) : [],
+    text,
+  };
+}
+
+/**
+ * Whether this exact line was ever in `file` before `fromCommit`. Putting
+ * back an em dash Jason wrote earlier is a restore, not new writing.
+ */
+function wasWrittenBefore(file, line, fromCommit) {
+  if (!line) return false;
+  try {
+    return (
+      git(["log", "-1", "--format=%H", "-S", line, fromCommit, "--", file]) !==
+      ""
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** The em dash rules: never add one to copy, never remove an existing one. */
+function emDashFindings(files, fromCommit, { allowRemoval }) {
+  const doc = "docs/conventions.md#writing";
+  const findings = [];
+  for (const file of files.filter((f) => isContent(f) || isUiSource(f))) {
+    const { added, removed, text } = emDashChanges(fileDiff(file, fromCommit), {
+      isSource: isUiSource(file),
+    });
+    for (const line of added) {
+      if (wasWrittenBefore(file, text[line], fromCommit)) continue;
+      findings.push({
+        file,
+        line,
+        rule: "no-new-em-dashes",
+        doc,
+        message:
+          "New em dash in copy. Rewrite the sentence (a full stop, a comma, or parentheses); don't just swap in a colon.",
+      });
+    }
+    if (!allowRemoval) {
+      for (const line of removed) {
+        findings.push({
+          file,
+          line,
+          rule: "keep-existing-em-dashes",
+          doc,
+          message: `Removed an em dash that was already there (line ${line} before this change). Jason's existing writing keeps its em dashes; put it back.`,
+        });
+      }
+    }
+  }
+  return findings;
+}
+
 // ---------------------------------------------------------------------------
 // Runner
 // ---------------------------------------------------------------------------
@@ -474,8 +584,16 @@ function main() {
   const base = changedArg?.includes("=")
     ? changedArg.split("=")[1]
     : "origin/main";
-  const files = hook || changedArg ? changedFiles(base) : walk(ROOT);
+  const fromCommit = hook || changedArg ? resolveBase(base) : null;
+  const files = fromCommit ? changedFiles(fromCommit) : walk(ROOT);
   const findings = runChecks(files);
+  if (fromCommit) {
+    findings.push(
+      ...emDashFindings(files, fromCommit, {
+        allowRemoval: args.includes("--allow-em-dash-removal"),
+      }),
+    );
+  }
 
   if (hook) {
     let input = {};

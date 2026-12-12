@@ -290,10 +290,10 @@ export default function WaveLab() {
       <header className="max-w-3xl">
         <h1 className="u-title text-5xl md:text-6xl">Wave Variations</h1>
         <p className="u-lede mt-5 text-xl">
-          A sandbox for redesigning the inner-page wave, aiming for a cleaner
-          line shape and motion you can actually see. The live site is
-          untouched; these are comparisons against it. Use the theme toggle in
-          the nav to check both palettes.
+          A sandbox for redesigning the inner-page wave — a cleaner line shape
+          and motion you can actually see. The live site is untouched; these are
+          comparisons against it. Use the theme toggle in the nav to check both
+          palettes.
         </p>
       </header>
 

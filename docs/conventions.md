@@ -20,9 +20,13 @@ same commit.
 - **First person, always.** Site copy speaks as "I", never "Jason does…" or
   "he…". Covers headings, intros, metadata, UI copy and generated text such as
   the daily blurb. **[checked]** for "Jason" plus a verb.
-- **No em dashes in published copy** (content files and UI strings). Rewrite
-  the sentence with a full stop, a comma or parentheses. Don't just swap in a
-  colon. Code comments are exempt. **[checked]**
+- **Em dashes: don't add new ones, never remove old ones.** New copy (content
+  files and UI strings) is written without em dashes: use a full stop, a comma
+  or parentheses, and don't just swap in a colon. Copy Jason has already
+  written keeps its em dashes; never edit them out, even when touching the
+  sentence for another reason. Code comments are exempt. **[checked]** on the
+  diff: a change may not add an em dash to copy or remove an existing one.
+  Pushes to `main` (Jason's own Keystatic edits) only check for new ones.
 - **Plain and specific.** Say what happened and what changed. Round numbers
   the way a person would say them. No marketing taglines; if a phrase matters,
   it belongs in the lede.
