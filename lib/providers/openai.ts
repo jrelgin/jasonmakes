@@ -1,4 +1,4 @@
-import { get } from "@vercel/edge-config";
+import { get } from "@vercel/global-config";
 import OpenAI from "openai";
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions";
 import { recentTrack } from "../blurb";

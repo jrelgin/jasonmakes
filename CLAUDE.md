@@ -7,7 +7,8 @@ Jason Makes is a dynamic personal portfolio website built with Next.js 15 that s
 - **Framework**: Next.js 15.3.2 with App Router
 - **UI**: React 19.0.0 with Tailwind CSS 4
 - **Content Management**: Keystatic (GitHub storage)
-- **Database**: Vercel KV (Redis-compatible)
+- **Database**: Upstash Redis (formerly Vercel KV) via `@upstash/redis`
+- **Live config**: Vercel Edge Config via `@vercel/global-config`
 - **Deployment**: Vercel with Edge Functions
 - **Testing**: Vitest with React Testing Library
 - **Code Quality**: Biome for linting/formatting
@@ -61,11 +62,11 @@ The Daily Profile system runs via an hourly cron job (`/api/cron/update-profile`
    - Generates contextual blurb based on aggregated data
    - Uses `gpt-6-luna` with reasoning off (`lib/providers/openai-model.ts`) for the blurb and the reads screen; override with `OPENAI_BLURB_MODEL` when OpenAI retires a model. Reasoning models reject `max_tokens` and only take `temperature` with reasoning off
    - Writes in the first person; leaves out music played more than 7 days ago
-   - Reads like a casual note: picks two of weather, reading and music, rounds temperatures, rewords headlines, and never invents links between them. The code rotates what the note opens with and passes in the last blurb so wording varies. The live prompt is `prompt_blurb_v1` in the `daily-profile-config` Edge Config store, with a fallback kept in step in `lib/providers/openai.ts`
+   - Reads like a casual note: picks two of weather, reading and music, rounds temperatures, rewords headlines, and never invents links between them. The code rotates what the note opens with and passes in the last blurb so wording varies. The live prompt is `prompt_blurb_v1` in the `daily-profile-config` Edge Config store (read with `@vercel/global-config`, which uses the `EDGE_CONFIG` connection string), with a fallback kept in step in `lib/providers/openai.ts`
    - On failure the cron writes a plain first-person blurb from the same data (`lib/blurb.ts`)
 
 #### Data Storage Strategy
-- All profile data stored in Vercel KV
+- All profile data stored in Upstash Redis (`lib/kv.ts`, using the `KV_REST_API_URL` and `KV_REST_API_TOKEN` variables from the old Vercel KV store)
 - 48-hour TTL for automatic cleanup
 - Key structure: `profile.weather`, `profile.reading`, etc.
 - Atomic updates to prevent partial data states
@@ -74,7 +75,7 @@ The Daily Profile system runs via an hourly cron job (`/api/cron/update-profile`
 
 #### Server Components
 The homepage sits on the inner pages' gradient; the animated sea is only seen through a round window:
-- `DailyCurrent.tsx` (server): reads the blurb and aggregated profile from Vercel KV and renders `HomeWindow` with `BelowTheSurface` (the weather, last track and latest reads) as its contents.
+- `DailyCurrent.tsx` (server): reads the blurb and aggregated profile from KV (Upstash Redis) and renders `HomeWindow` with `BelowTheSurface` (the weather, last track and latest reads) as its contents.
 - `HomeWindow.tsx` (client): the window, the blurb as its caption, and "What is this daily current?", which opens the window into the readings. The sea is a `position: fixed`, viewport-sized `SeascapeCanvas` clipped by the window's `clip-path`, so nothing between the window and the page root may set `transform`, `filter`, `contain` or `will-change`.
 
 #### Typography Rules

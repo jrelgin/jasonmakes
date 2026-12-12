@@ -1,16 +1,51 @@
-import { createClient } from "@vercel/kv";
+import { Redis, type RedisConfigNodejs } from "@upstash/redis";
 
-// Edge compatible KV client that uses direct property access to avoid Edge runtime issues
+// Upstash Redis client for the KV_REST_API_* variables Vercel set up for the
+// store (they kept their names when Vercel KV moved to Upstash). These options
+// match what @vercel/kv's createClient used, so reads, writes and caching
+// behave as before: values are JSON-serialized on write and parsed on read
+// (Upstash's default), Next's fetch cache uses "default" rather than Upstash's
+// "no-store", commands are auto-pipelined, and Upstash telemetry is off.
+function createRedisClient(url: string, token: string): Redis {
+  const config: RedisConfigNodejs = {
+    url,
+    token,
+    cache: "default",
+    enableAutoPipelining: true,
+    enableTelemetry: false,
+  };
+  return new Redis(config);
+}
+
+// Edge compatible KV client, built when credentials are present at startup
 const edgeKVClient =
   process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN
-    ? createClient({
-        url: process.env.KV_REST_API_URL,
-        token: process.env.KV_REST_API_TOKEN,
-      })
+    ? createRedisClient(
+        process.env.KV_REST_API_URL,
+        process.env.KV_REST_API_TOKEN,
+      )
     : null;
 
-// Fallback to direct import for non-Edge environments or development
-import { kv as vercelKV } from "@vercel/kv";
+// Fallback when credentials are missing at startup, same as @vercel/kv's `kv`
+// export: it reads the variables on first use and throws if they're still
+// missing, so callers' existing error handling takes over.
+let lazyClient: Redis | null = null;
+const lazyKV = new Proxy({} as Redis, {
+  get(_target, prop) {
+    if (!lazyClient) {
+      if (!process.env.KV_REST_API_URL || !process.env.KV_REST_API_TOKEN) {
+        throw new Error(
+          "lib/kv: Missing required environment variables KV_REST_API_URL and KV_REST_API_TOKEN",
+        );
+      }
+      lazyClient = createRedisClient(
+        process.env.KV_REST_API_URL,
+        process.env.KV_REST_API_TOKEN,
+      );
+    }
+    return Reflect.get(lazyClient, prop);
+  },
+});
 
 /**
  * In-memory KV store implementation for local development
@@ -102,9 +137,9 @@ const mockKV = {
 };
 
 // Export the appropriate KV implementation based on environment
-// Priority: 1. Edge client (for production Edge runtimes), 2. Vercel KV (for other environments), 3. Mock KV (for development)
+// Priority: 1. Edge client (credentials present), 2. lazy Upstash client (no credentials at startup, outside development), 3. Mock KV (for development)
 export const kv =
-  edgeKVClient || (!isDevelopment || useRealServices ? vercelKV : mockKV);
+  edgeKVClient || (!isDevelopment || useRealServices ? lazyKV : mockKV);
 
 // For debugging purposes - only available in development
 export const getMockStore = () => {
