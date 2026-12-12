@@ -164,6 +164,20 @@
   padding: clamp(1.5rem, 1rem + 3.2vw, 3rem);
 }
 
+/* On phones the sheet stops being a card: no border, ground or inset, so the
+ * copy sits on the page with the same side margin as the nav (the page
+ * container's px-4) instead of inside a frame inside the screen. */
+@media (max-width: 639px) {
+  .read-veil {
+    border: 0;
+    border-radius: 0;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    padding: 0;
+  }
+}
+
 /* =========================================================================
  * Drifting wave — the single animated flourish (CSS-masked, theme-aware)
  * ========================================================================= */
