@@ -26,7 +26,7 @@
     "@upstash/redis": "^1.41.1",
     "@vercel/analytics": "^1.6.1",
     "@vercel/global-config": "^1.5.1",
-    "next": "15.5.29",
+    "next": "16.5.1",
     "openai": "^4.104.0",
     "posthog-js": "^1.458.9",
     "posthog-node": "^5.74.0",
