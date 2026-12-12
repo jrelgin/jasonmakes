@@ -1047,6 +1047,17 @@ html:has(.home-seascape) body {
     scroll-margin-top: 5.5rem;
   }
 
+  /* The page scrolls the window up as it grows (HomeWindow), so the sea sinks
+     on the same clock and curve as both: the horizon glides to the top edge
+     in one motion instead of bobbing as three timings cross. */
+  .home-window__dive {
+    transition: transform 600ms var(--morph-ease) 120ms;
+  }
+
+  .home-window[data-state="open"] .home-window__dive {
+    transition: transform 700ms var(--morph-ease);
+  }
+
   /* Stops in rem, not %, so a tall window darkens as quickly as a short one. */
   .home-window__deep {
     background: linear-gradient(

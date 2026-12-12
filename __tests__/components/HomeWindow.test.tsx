@@ -16,12 +16,16 @@ vi.mock("../../src/components/seascape-canvas", () => ({
 
 import HomeWindow from "../../src/app/components/HomeWindow";
 
-function mockMedia({ reducedMotion = false } = {}) {
+function mockMedia({ reducedMotion = false, stacked = false } = {}) {
   window.matchMedia = vi.fn().mockImplementation((query: string) => ({
     addEventListener: vi.fn(),
     addListener: vi.fn(),
     dispatchEvent: vi.fn(),
-    matches: query.includes("reduce") ? reducedMotion : false,
+    matches: query.includes("reduce")
+      ? reducedMotion
+      : query.includes("max-width")
+        ? stacked
+        : false,
     media: query,
     onchange: null,
     removeEventListener: vi.fn(),
@@ -142,5 +146,72 @@ describe("HomeWindow", () => {
 
     expect(root.dataset.state).toBe("closed");
     expect(screen.queryByRole("region")).toBeNull();
+  });
+
+  describe("on phones", () => {
+    let scrollY = 0;
+    const scrollTo = vi.fn((_x: number, y: number) => {
+      scrollY = y;
+    });
+
+    beforeEach(() => {
+      mockMedia({ stacked: true });
+      scrollY = 0;
+      scrollTo.mockClear();
+      vi.stubGlobal("scrollTo", scrollTo);
+      Object.defineProperty(window, "scrollY", {
+        configurable: true,
+        get: () => scrollY,
+      });
+      vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) =>
+        window.setTimeout(() => cb(Date.now()), 16),
+      );
+      vi.stubGlobal("cancelAnimationFrame", (id: number) =>
+        window.clearTimeout(id),
+      );
+      // The window sits 400px down the page, 360px across.
+      vi.spyOn(
+        HTMLElement.prototype,
+        "getBoundingClientRect",
+      ).mockImplementation(
+        () =>
+          ({
+            top: 400 - scrollY,
+            height: 360,
+            width: 360,
+          }) as DOMRect,
+      );
+    });
+
+    afterEach(() => {
+      cleanup();
+      vi.unstubAllGlobals();
+    });
+
+    it("scrolls the window up while it grows, not after", () => {
+      const { trigger } = renderWindow();
+
+      fireEvent.click(trigger);
+      act(() => {
+        vi.advanceTimersByTime(16 * 4);
+      });
+      // Already moving a few frames in, well before the 700ms grow ends.
+      expect(scrollY).toBeGreaterThan(0);
+      expect(scrollY).toBeLessThan(400);
+
+      act(() => {
+        vi.advanceTimersByTime(800);
+      });
+      expect(scrollY).toBe(400);
+    });
+
+    it("sinks the sea to where the window's top will end up", () => {
+      const { root, trigger } = renderWindow();
+
+      fireEvent.click(trigger);
+
+      // Horizon at 430, top headed for 0: 430 - 24, capped at 60% of 360.
+      expect(root.style.getPropertyValue("--dive")).toBe("-216px");
+    });
   });
 });
