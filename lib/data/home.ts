@@ -1,15 +1,14 @@
 import { formatShortDate } from "../../src/lib/date";
 import {
-  type CaseStudy,
+  type Article,
   type HobbyProject,
   listArticles,
-  listCaseStudies,
   listHobbyProjects,
   resolveArticleFeatureImage,
   resolveHobbyFeatureImage,
 } from "./content";
 
-export type LatestKind = "article" | "hobby" | "case-study";
+export type LatestKind = "article" | "hobby";
 
 export type LatestItem = {
   kind: LatestKind;
@@ -17,18 +16,17 @@ export type LatestItem = {
   title: string;
   /** Type and date, shown under the title, e.g. "Article · Dec 7". */
   meta: string;
-  /** Feature image path, or null when the entry has none (case studies). */
+  /** Feature image path, or null when the entry has none. */
   image: string | null;
 };
 
 /**
- * Newest first by publish date. Case studies and hobby projects come back from
- * their list helpers in curated (sortOrder) order, so re-sort them here. Many
- * hobby projects share a date, so ties fall back to sortOrder, then title.
+ * Newest first by publish date. Many hobby projects share a date, so ties
+ * fall back to sortOrder, then title.
  */
-function newest<
+function byNewest<
   T extends { publishDate: string; title: string; sortOrder?: number | null },
->(items: T[]): T | undefined {
+>(items: T[]): T[] {
   return [...items].sort((a, b) => {
     if (a.publishDate !== b.publishDate) {
       return a.publishDate > b.publishDate ? -1 : 1;
@@ -37,7 +35,7 @@ function newest<
     const bOrder = b.sortOrder ?? Number.POSITIVE_INFINITY;
     if (aOrder !== bOrder) return aOrder - bOrder;
     return a.title.localeCompare(b.title);
-  })[0];
+  });
 }
 
 function meta(label: string, publishDate: string): string {
@@ -45,47 +43,48 @@ function meta(label: string, publishDate: string): string {
   return date ? `${label} · ${date}` : label;
 }
 
-/** The newest article, hobby project and case study, in that order. */
+const LATEST_COUNT = 3;
+
+function articleItem(article: Article): LatestItem {
+  return {
+    kind: "article",
+    href: `/articles/${article.slug}`,
+    title: article.title,
+    meta: meta("Article", article.publishDate),
+    image: resolveArticleFeatureImage(article),
+  };
+}
+
+function hobbyItem(project: HobbyProject): LatestItem {
+  return {
+    kind: "hobby",
+    href: `/hobbies/${project.slug}`,
+    title: project.title,
+    meta: meta("Hobby project", project.publishDate),
+    image: resolveHobbyFeatureImage(project),
+  };
+}
+
+/**
+ * The homepage list: the three newest articles. While there are fewer than
+ * three, the featured hobby project (the one pinned first on /hobbies) fills
+ * the next slot, then the newest other hobby projects.
+ */
 export async function getLatestWork(): Promise<LatestItem[]> {
-  const [articles, projects, caseStudies] = await Promise.all([
-    listArticles(),
-    listHobbyProjects(),
-    listCaseStudies(),
-  ]);
+  const articles = byNewest(await listArticles());
+  const items = articles.slice(0, LATEST_COUNT).map(articleItem);
 
-  const items: LatestItem[] = [];
-
-  const article = newest(articles);
-  if (article) {
-    items.push({
-      kind: "article",
-      href: `/articles/${article.slug}`,
-      title: article.title,
-      meta: meta("Article", article.publishDate),
-      image: resolveArticleFeatureImage(article),
-    });
+  if (items.length >= LATEST_COUNT) {
+    return items;
   }
 
-  const project = newest<HobbyProject>(projects);
-  if (project) {
-    items.push({
-      kind: "hobby",
-      href: `/hobbies/${project.slug}`,
-      title: project.title,
-      meta: meta("Hobby project", project.publishDate),
-      image: resolveHobbyFeatureImage(project),
-    });
-  }
+  const projects = await listHobbyProjects();
+  const [featured, ...others] = projects;
+  const fill = featured ? [featured, ...byNewest(others)] : [];
 
-  const caseStudy = newest<CaseStudy>(caseStudies);
-  if (caseStudy) {
-    items.push({
-      kind: "case-study",
-      href: `/case-studies/${caseStudy.slug}`,
-      title: caseStudy.title,
-      meta: meta("Case study", caseStudy.publishDate),
-      image: caseStudy.heroImage,
-    });
+  for (const project of fill) {
+    if (items.length >= LATEST_COUNT) break;
+    items.push(hobbyItem(project));
   }
 
   return items;

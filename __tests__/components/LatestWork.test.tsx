@@ -13,18 +13,18 @@ const items: LatestItem[] = [
     image: "/images/articles/duet/generated.webp",
   },
   {
-    kind: "hobby",
-    href: "/hobbies/title-card",
-    title: "Title Card",
-    meta: "Hobby project · Dec 6",
-    image: "/images/hobby-projects/title-card/generated.webp",
+    kind: "article",
+    href: "/articles/planner",
+    title: "I built the perfect automated planner and I hate it.",
+    meta: "Article · Jun 19",
+    image: null,
   },
   {
-    kind: "case-study",
-    href: "/case-studies/standard-education-scale",
-    title: "Designing for Scale at Standard Education",
-    meta: "Case study · May 31",
-    image: null,
+    kind: "hobby",
+    href: "/hobbies/night-shift",
+    title: "Night Shift",
+    meta: "Hobby project · Nov 18",
+    image: "/images/hobby-projects/night-shift/generated.webp",
   },
 ];
 
@@ -37,10 +37,10 @@ describe("LatestWork", () => {
     const links = view.getAllByRole("link");
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/articles/duet",
-      "/hobbies/title-card",
-      "/case-studies/standard-education-scale",
+      "/articles/planner",
+      "/hobbies/night-shift",
     ]);
-    expect(view.getByText("Case study · May 31")).toBeTruthy();
+    expect(view.getByText("Hobby project · Nov 18")).toBeTruthy();
   });
 
   it("shows the wave tile only for items without an image", () => {

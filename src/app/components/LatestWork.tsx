@@ -8,8 +8,8 @@ type LatestWorkProps = {
 };
 
 /**
- * The newest article, hobby project and case study, as ruled rows with a
- * small feature image. Entries without an image get a wave-pattern tile so
+ * The three newest articles (topped up with hobby projects while there are
+ * fewer than three), as ruled rows with a small feature image. Entries without an image get a wave-pattern tile so
  * the rows still line up. The "Latest" heading is for screen readers.
  */
 export default function LatestWork({ items }: LatestWorkProps) {
@@ -24,7 +24,7 @@ export default function LatestWork({ items }: LatestWorkProps) {
       </h2>
       <ul className="home-latest__list">
         {items.map((item) => (
-          <li key={item.kind}>
+          <li key={item.href}>
             <Link href={item.href} className="home-latest__item" prefetch>
               <span className="home-latest__media" aria-hidden="true">
                 {item.image ? (

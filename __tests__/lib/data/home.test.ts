@@ -1,70 +1,115 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  listArticles,
-  listCaseStudies,
-  listHobbyProjects,
-} from "../../../lib/data/content";
-import { getLatestWork } from "../../../lib/data/home";
+import type { Article, HobbyProject } from "../../../lib/data/content";
 
-const newestDate = (items: { publishDate: string }[]) =>
-  items
-    .map((item) => item.publishDate)
-    .sort()
-    .at(-1);
+const content = vi.hoisted(() => ({
+  articles: [] as Article[],
+  projects: [] as HobbyProject[],
+}));
+
+vi.mock("../../../lib/data/content", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../lib/data/content")>()),
+  listArticles: async () => content.articles,
+  // Already in /hobbies order: the featured (pinned) project first.
+  listHobbyProjects: async () => content.projects,
+}));
+
+const { getLatestWork } = await import("../../../lib/data/home");
+
+function article(slug: string, publishDate: string): Article {
+  return {
+    slug,
+    title: slug,
+    excerpt: "",
+    publishDate,
+    heroImage: null,
+    tags: [],
+    content: null,
+  };
+}
+
+function project(
+  slug: string,
+  publishDate: string,
+  sortOrder: number,
+): HobbyProject {
+  return {
+    ...article(slug, publishDate),
+    projectType: "",
+    projectStatus: "",
+    builtWith: [],
+    highlights: [],
+    liveUrl: "",
+    repoUrl: "",
+    sortOrder,
+  };
+}
+
+const hrefs = async () => (await getLatestWork()).map((item) => item.href);
 
 describe("getLatestWork", () => {
-  it("returns the newest article, hobby project and case study, in that order", async () => {
-    const [latest, articles, projects, caseStudies] = await Promise.all([
-      getLatestWork(),
-      listArticles(),
-      listHobbyProjects(),
-      listCaseStudies(),
+  beforeEach(() => {
+    content.articles = [];
+    content.projects = [
+      project("featured", "2026-11-18", 1),
+      project("older", "2026-06-01", 2),
+      project("newest", "2026-12-06", 3),
+    ];
+  });
+
+  it("shows only the three newest articles once there are three", async () => {
+    content.articles = [
+      article("a", "2026-06-19"),
+      article("b", "2026-12-07"),
+      article("c", "2026-12-18"),
+      article("d", "2026-01-02"),
+    ];
+
+    expect(await hrefs()).toEqual([
+      "/articles/c",
+      "/articles/b",
+      "/articles/a",
     ]);
+  });
 
-    expect(latest.map((item) => item.kind)).toEqual([
-      "article",
-      "hobby",
-      "case-study",
+  it("fills the last slot with the featured hobby project", async () => {
+    content.articles = [article("a", "2026-06-19"), article("b", "2026-12-07")];
+
+    expect(await hrefs()).toEqual([
+      "/articles/b",
+      "/articles/a",
+      "/hobbies/featured",
     ]);
+  });
 
-    const [article, project, caseStudy] = latest;
-    const byHref = (prefix: string, slug: string) => `${prefix}/${slug}`;
+  it("then falls back to the newest other hobby projects", async () => {
+    content.articles = [article("a", "2026-06-19")];
 
-    const newestArticle = articles.find(
-      (a) => byHref("/articles", a.slug) === article.href,
-    );
-    const newestProject = projects.find(
-      (p) => byHref("/hobbies", p.slug) === project.href,
-    );
-    const newestCaseStudy = caseStudies.find(
-      (c) => byHref("/case-studies", c.slug) === caseStudy.href,
-    );
+    expect(await hrefs()).toEqual([
+      "/articles/a",
+      "/hobbies/featured",
+      "/hobbies/newest",
+    ]);
+  });
 
-    expect(newestArticle?.publishDate).toBe(newestDate(articles));
-    expect(newestProject?.publishDate).toBe(newestDate(projects));
-    expect(newestCaseStudy?.publishDate).toBe(newestDate(caseStudies));
+  it("returns what it has when there is not enough content", async () => {
+    content.articles = [article("a", "2026-06-19")];
+    content.projects = [];
+
+    expect(await hrefs()).toEqual(["/articles/a"]);
   });
 
   it("labels each item with its type and short date", async () => {
-    const latest = await getLatestWork();
+    content.articles = [article("a", "2026-12-07")];
+    content.projects = [project("featured", "2026-11-18", 1)];
 
-    expect(latest[0].meta).toMatch(/^Article · [A-Z][a-z]{2} \d{1,2}$/);
-    expect(latest[1].meta).toMatch(/^Hobby project · [A-Z][a-z]{2} \d{1,2}$/);
-    expect(latest[2].meta).toMatch(/^Case study · [A-Z][a-z]{2} \d{1,2}$/);
-  });
+    const [first, second] = await getLatestWork();
 
-  it("gives articles and hobby projects an image and case studies only their hero", async () => {
-    const [latest, caseStudies] = await Promise.all([
-      getLatestWork(),
-      listCaseStudies(),
-    ]);
-    const caseStudy = caseStudies.find(
-      (c) => `/case-studies/${c.slug}` === latest[2].href,
-    );
-
-    expect(latest[0].image).toBeTruthy();
-    expect(latest[1].image).toBeTruthy();
-    expect(latest[2].image).toBe(caseStudy?.heroImage ?? null);
+    expect(first).toMatchObject({ kind: "article", meta: "Article · Dec 7" });
+    expect(first.image).toBe("/images/articles/a/generated.webp");
+    expect(second).toMatchObject({
+      kind: "hobby",
+      meta: "Hobby project · Nov 18",
+    });
   });
 });
