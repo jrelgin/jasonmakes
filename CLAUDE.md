@@ -80,6 +80,9 @@ The homepage sits on the inner pages' gradient; the animated sea is only seen th
 #### Typography Rules
 - **No eyebrows** (small labels above headings) by default. Read `docs/eyebrows.md` before adding any label above a heading; it lists the one allowed case.
 
+#### Motion
+- **Every page surfaces the same way.** Nav and logo are on the first frame; content rises in 90ms beats, top to bottom, settling within about a second. Read `docs/motion.md` before adding or changing any on-load animation; it has the tokens (`--motion-*` in `src/styles/pages.css`), the `.u-rise` / `.u-fade` classes and the beat map for each page.
+
 #### Editorial Voice
 - **First person, always.** This is Jason's own site: site copy speaks as "I" ("I lead product at Standard Education"), never "Jason does…" or "he…". This covers headings, intros, metadata, UI copy, and generated text such as the daily blurb (its prompt lives in Edge Config as `prompt_blurb_v1`, with a fallback in `lib/providers/openai.ts`).
 

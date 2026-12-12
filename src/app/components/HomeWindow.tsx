@@ -317,7 +317,11 @@ export default function HomeWindow({ blurb, children }: HomeWindowProps) {
         </div>
       </div>
 
-      <div className="home-window__caption">
+      <div
+        className="home-window__caption u-rise"
+        // Last beat of the homepage load sequence (docs/motion.md).
+        style={{ "--rise": 7 } as CSSProperties}
+      >
         <p className="home-window__blurb">{blurb}</p>
         <button
           ref={triggerRef}

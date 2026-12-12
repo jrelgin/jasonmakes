@@ -92,12 +92,28 @@ body {
   margin: calc(var(--plate-w) * -0.06) calc(var(--plate-w) * -0.08)
     calc(var(--plate-w) * -0.07) calc(var(--plate-w) * -0.07);
   position: relative;
-  opacity: 0;
-  transition: opacity 700ms ease;
 }
 
-.plate-logo[data-ready="true"] {
-  opacity: 1;
+/* A still of the plate at rest, there from the first frame (docs/motion.md).
+   The canvas fades in on top of it, then the poster steps out of the way;
+   the two never cross-fade, so the logo never dips. */
+.plate-logo__poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  user-select: none;
+  transition: visibility 0s linear 320ms;
+}
+
+:root[data-theme="twilight"] .plate-logo__poster--day,
+:root:not([data-theme="twilight"]) .plate-logo__poster--night {
+  display: none;
+}
+
+.plate-logo[data-ready="true"] .plate-logo__poster {
+  visibility: hidden;
 }
 
 .plate-logo canvas {
@@ -105,6 +121,8 @@ body {
   inset: 0;
   width: 100%;
   height: 100%;
+  opacity: 0;
+  transition: opacity 300ms ease;
   /* It links home, so it shows the link cursor; "grabbing" only mid-drag. */
   cursor: pointer;
   touch-action: none;
@@ -112,6 +130,10 @@ body {
   -webkit-user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
+}
+
+.plate-logo[data-ready="true"] canvas {
+  opacity: 1;
 }
 
 /* =========================================================================
@@ -597,6 +619,39 @@ html:has(.home-seascape) body {
 }
 
 /* Caption: the daily note, on the window's axis. */
+/* Load sequence (docs/motion.md). The window is the page's hero object: from
+   beat 1 it surfaces, a porthole irising open as it fades up, and the
+   seigaiha arcs ripple out from it a few beats later. Its caption arrives
+   last. Opacity and clip-path only on the frame: a transform here would
+   trap the fixed sea layer. `backwards` fill so the open/close transitions
+   own these properties once the entrance ends. */
+.home-window__frame,
+.home-window__ring {
+  animation: home-window-surface var(--motion-surface) var(--motion-ease)
+    var(--motion-step) backwards;
+}
+
+.home-window__arcs {
+  animation: home-window-ripple 1600ms var(--motion-ease)
+    calc(4 * var(--motion-step)) backwards;
+}
+
+@keyframes home-window-surface {
+  from {
+    opacity: 0;
+    clip-path: inset(
+      calc(var(--inset) + var(--win) * 0.07) round calc(var(--win) / 2)
+    );
+  }
+}
+
+@keyframes home-window-ripple {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
 .home-window__caption {
   display: flex;
   width: calc(var(--win) - 2 * var(--inset));
@@ -1009,6 +1064,12 @@ html:has(.home-seascape) body {
   .home-window[data-state] .home-window__ring,
   .home-window[data-state] .home-window__shade {
     transition: none;
+  }
+
+  .home-window__frame,
+  .home-window__ring,
+  .home-window__arcs {
+    animation: none;
   }
 
   .home-window__deep,
