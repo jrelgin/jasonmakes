@@ -20,9 +20,9 @@
     "spotify:auth": "node scripts/spotify-auth.mjs"
   },
   "dependencies": {
-    "@keystatic/core": "^0.5.51",
+    "@keystatic/core": "^0.6.10",
     "@keystatic/next": "^5.0.5",
-    "@markdoc/markdoc": "^0.4.0",
+    "@markdoc/markdoc": "^0.7.0",
     "@upstash/redis": "^1.41.1",
     "@vercel/analytics": "^1.6.1",
     "@vercel/global-config": "^1.5.1",
@@ -33,7 +33,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "simplex-noise": "^4.0.3",
-    "three": "^0.170.0"
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@biomejs/biome": "1.5.3",
@@ -43,11 +43,11 @@
     "@types/node": "^20.19.43",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@types/three": "^0.170.0",
+    "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^5.2.0",
     "@vitest/ui": "^4.1.12",
     "happy-dom": "^21.0.4",
-    "jiti": "2.4.2",
+    "jiti": "2.7.0",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
