@@ -29,7 +29,7 @@
     "next": "15.5.29",
     "openai": "^4.104.0",
     "posthog-js": "^1.458.9",
-    "posthog-node": "^5.74.0",
+    "posthog-node": "^6.8.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "simplex-noise": "^4.0.3",
