@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
@@ -47,6 +46,9 @@ const FOV = 26;
 // The idle bob only needs the seascape's own cadence; full frame rate is kept
 // for when the logo is actually being moved.
 const IDLE_FRAME_INTERVAL = 1000 / 30;
+/** The bob eases in over this long after the canvas appears, so the plate
+ *  starts at rest and matches the poster it replaces (docs/motion.md). */
+const BOB_WAKE_MS = 1600;
 
 interface LightRig {
   /** Where the sun/moon sits, as a fraction of the viewport. */
@@ -348,6 +350,7 @@ export default function PlateLogo() {
       let last = performance.now();
       let lastDraw = 0;
       let active = false; // moved on the previous frame
+      let firstFrame = -1;
       const frame = (now: number) => {
         raf = requestAnimationFrame(frame);
         if (
@@ -381,10 +384,13 @@ export default function PlateLogo() {
         if (!active && !bobbing && !dirty) return;
         lastDraw = now;
 
+        if (firstFrame < 0) firstFrame = now;
+        const wake = Math.min(1, (now - firstFrame) / BOB_WAKE_MS);
+        const bob = bobbing ? wake * wake * (3 - 2 * wake) : 0;
         const t = now / 1000;
-        const bobYaw = bobbing ? Math.sin(t * 0.62) * 0.035 : 0;
-        const bobPitch = bobbing ? Math.sin(t * 0.47 + 1.3) * 0.025 : 0;
-        const bobY = bobbing ? Math.sin(t * 0.8) * 0.035 : 0;
+        const bobYaw = Math.sin(t * 0.62) * 0.035 * bob;
+        const bobPitch = Math.sin(t * 0.47 + 1.3) * 0.025 * bob;
+        const bobY = Math.sin(t * 0.8) * 0.035 * bob;
 
         logo.rotation.y = REST_YAW + pose.yaw + bobYaw;
         logo.rotation.x = REST_PITCH + pose.pitch + bobPitch;
@@ -452,26 +458,10 @@ export default function PlateLogo() {
     };
   }, []);
 
-  if (status === "failed") {
-    // No WebGL (or the model failed to load): fall back to the flat wordmark.
-    return (
-      <Link
-        href="/"
-        aria-label="Jason Makes home"
-        className="pointer-events-auto flex shrink-0 items-center border border-white/15 bg-slate-950/95 p-2 shadow-xl md:p-3"
-      >
-        <Image
-          src="/images/logo-white.svg"
-          alt="Jason Makes"
-          width={132}
-          height={72}
-          priority
-          className="h-10 w-auto"
-        />
-      </Link>
-    );
-  }
-
+  // The poster is a still of this plate at rest, so the logo is on the page
+  // from the first frame with the nav (docs/motion.md). The live canvas fades
+  // in over it once three.js and the model have loaded; if WebGL fails, the
+  // poster simply stays.
   return (
     <Link
       href="/"
@@ -480,6 +470,24 @@ export default function PlateLogo() {
       className="pointer-events-auto block shrink-0"
     >
       <div ref={wrapRef} className="plate-logo" data-ready={status === "ready"}>
+        <img
+          className="plate-logo__poster plate-logo__poster--day"
+          src="/images/site/plate-logo-day.webp"
+          alt=""
+          width={369}
+          height={246}
+          fetchPriority="high"
+          draggable={false}
+        />
+        <img
+          className="plate-logo__poster plate-logo__poster--night"
+          src="/images/site/plate-logo-night.webp"
+          alt=""
+          width={369}
+          height={246}
+          fetchPriority="high"
+          draggable={false}
+        />
         <canvas ref={canvasRef} />
       </div>
     </Link>

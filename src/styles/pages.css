@@ -600,40 +600,67 @@ li:last-child > .index-row {
 }
 
 /* =========================================================================
- * On-load motion (respects reduced-motion)
+ * Motion: the load sequence. Every page "surfaces" the same way: the chrome
+ * (nav and logo) is already there on the first frame, then content rises into
+ * place in beats, top to bottom, one beat per block. Rules and the beat map
+ * for each page live in docs/motion.md; use these tokens, not new timings.
  * ========================================================================= */
+:root {
+  /* Expo out: arrives quickly, then settles for a long time. */
+  --motion-ease: cubic-bezier(0.19, 1, 0.22, 1);
+  /* Text and content blocks rising into place. */
+  --motion-rise: 900ms;
+  /* Ornament that only fades (rings, rules, hints). */
+  --motion-fade: 700ms;
+  /* The one hero object on a page (the homepage window). */
+  --motion-surface: 1200ms;
+  /* How far a rise travels. */
+  --motion-lift: 16px;
+  /* The gap between beats. */
+  --motion-step: 90ms;
+}
+
 @keyframes u-rise {
   from {
     opacity: 0;
-    transform: translateY(18px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
+    transform: translate3d(0, var(--motion-lift), 0);
   }
 }
 
+@keyframes u-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* `backwards`, not `both`: once a rise ends the element holds no transform,
+   so hover transforms still work and fixed descendants are not trapped. */
 .u-rise {
-  animation: u-rise 0.8s cubic-bezier(0, 0, 0.2, 1) both;
+  animation: u-rise var(--motion-rise) var(--motion-ease) backwards;
+  animation-delay: calc(var(--rise, 0) * var(--motion-step));
 }
 
+.u-fade {
+  animation: u-fade var(--motion-fade) ease backwards;
+  animation-delay: calc(var(--rise, 0) * var(--motion-step));
+}
+
+/* Beat shorthands; set --rise directly for later beats. */
 .u-rise-1 {
-  animation-delay: 0.1s;
+  --rise: 1;
 }
 
 .u-rise-2 {
-  animation-delay: 0.2s;
+  --rise: 2;
 }
 
 .u-rise-3 {
-  animation-delay: 0.3s;
+  --rise: 3;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .u-rise,
-  .u-rise-1,
-  .u-rise-2,
-  .u-rise-3,
+  .u-fade,
   .drift-wave,
   .drift-wave::before,
   .drift-wave::after {
