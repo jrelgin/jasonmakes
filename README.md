@@ -32,7 +32,7 @@ This site is built on:
 /content               # Markdown files for articles and case studies
 /lib
   profile.ts           # builds the daily profile
-  kv.ts                # Vercel KV wrapper (mocked locally)
+  kv.ts                # Upstash Redis (formerly Vercel KV) wrapper (mocked locally)
   /providers           # External data providers
 /public                # Static assets
 /src
@@ -86,7 +86,7 @@ pnpm format
 
 The homepage shows a daily profile built from external data sources. A Vercel Cron job calls `/api/cron/update-profile` hourly (see `vercel.json`). This endpoint:
 1. Fetches weather and tagged Readwise Reader article/email data via modules in `lib/providers`.
-2. Stores the profile and a short blurb in Vercel KV using `lib/kv.ts`.
+2. Stores the profile and a short blurb in KV (Upstash Redis) using `lib/kv.ts`.
 3. Revalidates the homepage so new data appears quickly.
 
 The `DailyProfileOverlay` server component reads the blurb and profile from KV on every request (with Next.js revalidation) and renders the weather, music, and latest-reads signals inside `DailyProfilePanel`. Development mode offers `/api/debug/*` routes for inspecting provider output.

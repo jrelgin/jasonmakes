@@ -282,7 +282,7 @@ export async function GET(req: Request) {
       }
     }
 
-    // Store profile in Vercel KV with expiration from env var or default 48h
+    // Store profile in KV (Upstash Redis) with expiration from env var or default 48h
     await kv.set("profile", profile, { ex: EXPIRATION_SECONDS });
     logger.info(
       `Profile stored in KV with ${EXPIRATION_SECONDS}s expiration (${Math.round(

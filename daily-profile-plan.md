@@ -11,7 +11,7 @@
 
 ### Architecture Overview
 ```
-Vercel Cron (hourly) ──▶  /api/cron/update-profile  ──▶  Vercel KV
+Vercel Cron (hourly) ──▶  /api/cron/update-profile  ──▶  Upstash Redis (KV)
                               ├─ fetchWeather()     // Open-Meteo API
                               ├─ fetchReadwise()    // Readwise Reader API
                               ├─ fetchSpotify()     // Spotify API
@@ -35,7 +35,7 @@ Vercel Cron (hourly) ──▶  /api/cron/update-profile  ──▶  Vercel KV
     spotify.ts         # ✅ Spotify API with refresh token flow
     openai.ts          # ✅ GPT-4 blurb generation
   profile.ts           # ✅ Combines all providers
-  kv.ts                # ✅ Vercel KV wrapper with local fallback
+  kv.ts                # ✅ Upstash Redis wrapper with local fallback
 
 /src/app
   /components
@@ -140,8 +140,8 @@ curl "http://localhost:3000/api/debug/readwise"
 ```bash
 # Required for production
 CRON_SECRET=your-secure-random-string
-KV_REST_API_URL=your-vercel-kv-url
-KV_REST_API_TOKEN=your-vercel-kv-token
+KV_REST_API_URL=your-upstash-redis-rest-url
+KV_REST_API_TOKEN=your-upstash-redis-rest-token
 OPENAI_API_KEY=your-openai-key
 
 # Provider-specific
@@ -165,7 +165,7 @@ WEATHER_CITY=Atlanta
 ```
 1. Fetch fresh data from all providers (10s timeout each)
 2. Generate AI blurb using OpenAI (12s timeout)
-3. Store in Vercel KV with 48h TTL
+3. Store in Upstash Redis with 48h TTL
 4. Call revalidatePath('/') to refresh homepage
 5. Return success response
 ```
@@ -223,7 +223,7 @@ WEATHER_CITY=Atlanta
 ## 📚 Resources
 
 - **Vercel Cron:** [Documentation](https://vercel.com/docs/cron-jobs)
-- **Vercel KV:** [Documentation](https://vercel.com/docs/storage/vercel-kv)
+- **Upstash Redis (`@upstash/redis`):** [Documentation](https://upstash.com/docs/redis/sdks/ts/overview)
 - **Next.js Revalidation:** [Documentation](https://nextjs.org/docs/app/building-your-application/data-fetching/fetching-caching-and-revalidating)
 - **OpenAI API:** [Documentation](https://platform.openai.com/docs/api-reference)
 
