@@ -1104,10 +1104,11 @@ html:has(.home-seascape) body {
 }
 
 /* Nav bar and its controls, colour-matched to the 3D plate logo beside it
-   (src/components/plate-logo.tsx): space grey with light lettering by day,
-   silver with dark lettering by night. Deliberately flat — no gradients,
-   grain or bevels. The logo is the one physical object; faking metal in CSS
-   next to it reads as dated. */
+   (src/components/plate-logo.tsx): space grey with light lettering by day.
+   By night the bar stays dark so it sits behind the page, and borrows the
+   logo's silver for its rim and the current-page marker instead. Deliberately
+   flat — no gradients, grain or bevels. The logo is the one physical object;
+   faking metal in CSS next to it reads as dated. */
 .nav-plate {
   --plate: #17191e;
   --plate-ink: #ece9e2;
@@ -1118,26 +1119,33 @@ html:has(.home-seascape) body {
   --plate-well: rgb(255 255 255 / 0.07);
   --plate-key: rgb(255 255 255 / 0.16);
   --plate-shadow: rgb(10 22 48 / 0.3);
+  --plate-rim: transparent;
   color: var(--plate-ink);
   background-color: var(--plate);
-  /* The same short shadow the logo casts. */
-  box-shadow: 0 3px 4px var(--plate-shadow);
+  /* The same short shadow the logo casts, plus a hairline rim (night only). */
+  box-shadow:
+    inset 0 0 0 1px var(--plate-rim),
+    0 3px 4px var(--plate-shadow);
   transition:
     color 500ms ease,
-    background-color 500ms ease;
+    background-color 500ms ease,
+    box-shadow 500ms ease;
 }
 
 :root[data-theme="twilight"] .nav-plate {
-  /* A mid silver: bright silver on the dark sky made the bar jump forward. */
-  --plate: #9a9ca1;
-  --plate-ink: #17191e;
-  --plate-ink-dim: rgb(23 25 30 / 0.8);
-  --plate-hover: rgb(0 0 0 / 0.07);
-  --plate-inlay: #17191e;
-  --plate-inlay-ink: #ece9e2;
-  --plate-well: rgb(0 0 0 / 0.08);
-  --plate-key: rgb(255 255 255 / 0.7);
+  /* Ink a step above the night sky (#0b1428) rather than silver: a silver bar
+     outshone the page. The silver lives in the rim and the active item, which
+     is the same tone as the logo (#aaacb0), so the two still read as a set. */
+  --plate: #151b29;
+  --plate-ink: #e3e5ea;
+  --plate-ink-dim: rgb(205 209 218 / 0.72);
+  --plate-hover: rgb(170 172 176 / 0.12);
+  --plate-inlay: #aaacb0;
+  --plate-inlay-ink: #15171d;
+  --plate-well: rgb(255 255 255 / 0.04);
+  --plate-key: rgb(170 172 176 / 0.26);
   --plate-shadow: rgb(0 0 0 / 0.45);
+  --plate-rim: rgb(170 172 176 / 0.3);
 }
 
 .nav-plate .nav-plate-item {
