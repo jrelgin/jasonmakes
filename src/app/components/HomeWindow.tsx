@@ -23,7 +23,7 @@ type Phase = "closed" | "open" | "closing";
 
 /** Matches the longest close transition in globals.css (.home-window). */
 const CLOSE_MS = 820;
-/** When the phone window has finished growing, bring all of it into view. */
+/** When the phone window has finished growing, bring its top into view. */
 const GROW_MS = 700;
 /** Pointer parallax travel, px each way, and how much of it remains while open. */
 const DRIFT_X = 8;
@@ -44,14 +44,18 @@ function matches(query: string): boolean {
  *
  * The live seascape canvas sits in a `position: fixed`, viewport-sized layer
  * inside `.home-window__frame`, whose clip-path cuts the circle. The canvas
- * keeps its full-screen composition (the sun at 75% of the width is centred in
- * the window) and only the circle shows. Nothing between the frame and the
+ * keeps its full-screen composition (the engine puts the sun on the window's
+ * centre: 75% of the width beside the content, mid-screen when stacked) and
+ * only the circle shows. Nothing between the frame and the
  * page root may set transform, filter, contain or will-change: any of them
  * would make the frame the fixed layer's containing block, and the canvas
  * would rebuild at circle size.
  *
  * "What is this daily current?" opens the window: the circle squares off, the
- * view sinks below the horizon, and the readings rise in on deep water.
+ * view sinks below the horizon, and the readings rise in on deep water. On
+ * stacked (phone) layouts the open window grows to the readings' full height
+ * (--win-fit) so the page is the only thing that scrolls; beside the content
+ * it stays square and the readings scroll inside it.
  */
 export default function HomeWindow({ blurb, children }: HomeWindowProps) {
   const [phase, setPhase] = useState<Phase>("closed");
@@ -63,6 +67,7 @@ export default function HomeWindow({ blurb, children }: HomeWindowProps) {
   const driftRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const horizonRef = useRef<number | null>(null);
@@ -101,7 +106,7 @@ export default function HomeWindow({ blurb, children }: HomeWindowProps) {
       growTimerRef.current = window.setTimeout(
         () => {
           frameRef.current?.scrollIntoView({
-            block: "nearest",
+            block: "start",
             behavior: reduced ? "auto" : "smooth",
           });
         },
@@ -116,6 +121,15 @@ export default function HomeWindow({ blurb, children }: HomeWindowProps) {
     rootRef.current?.style.setProperty("--dive", "0px");
     setPhase("closing");
     triggerRef.current?.focus({ preventScroll: true });
+    // On phones the reader may be deep in the readings; once the window
+    // shrinks back to a circle they'd be left below it. Bring it back up.
+    const frame = frameRef.current;
+    if (matches(STACKED) && frame && frame.getBoundingClientRect().top < 0) {
+      frame.scrollIntoView({
+        block: "start",
+        behavior: matches(REDUCED_MOTION) ? "auto" : "smooth",
+      });
+    }
     closeTimerRef.current = window.setTimeout(
       () => setPhase("closed"),
       matches(REDUCED_MOTION) ? 0 : CLOSE_MS,
@@ -194,6 +208,29 @@ export default function HomeWindow({ blurb, children }: HomeWindowProps) {
       observer?.disconnect();
       if (frame) window.cancelAnimationFrame(frame);
     };
+  }, [panelMounted]);
+
+  // The readings' height, for phones, where the open window grows to fit them
+  // (globals.css uses --win-fit only on stacked layouts).
+  useEffect(() => {
+    if (!panelMounted) return;
+    const root = rootRef.current;
+    const content = contentRef.current;
+    if (!root || !content) return;
+
+    const measure = () => {
+      root.style.setProperty(
+        "--win-fit",
+        `${Math.ceil(content.offsetHeight)}px`,
+      );
+    };
+    measure();
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(measure);
+    observer?.observe(content);
+    return () => observer?.disconnect();
   }, [panelMounted]);
 
   // Pointer parallax: the sea drifts a few px against the page, as if seen
@@ -282,7 +319,7 @@ export default function HomeWindow({ blurb, children }: HomeWindowProps) {
                 // biome-ignore lint/a11y/noNoninteractiveTabindex: lets keyboard users scroll the panel
                 tabIndex={0}
               >
-                <div className="home-window__content">
+                <div ref={contentRef} className="home-window__content">
                   <div
                     className="home-window__head home-window__rise"
                     style={{ "--rise": 0 } as CSSProperties}

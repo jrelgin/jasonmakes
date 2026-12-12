@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   MOBILE_MAX_WIDTH,
   WINDOW_SIDE_MIN_WIDTH,
+  getDaySunCenterX,
   getNightMoonCenterX,
   isMobileWidth,
 } from "../../src/engine/responsive";
@@ -59,5 +60,22 @@ describe("getNightMoonCenterX", () => {
   it("pulls it toward the centred window on phones", () => {
     expect(getNightMoonCenterX(390)).toBeCloseTo(273);
     expect(getNightMoonCenterX(WINDOW_SIDE_MIN_WIDTH - 1)).toBeCloseTo(536.9);
+  });
+});
+
+describe("getDaySunCenterX", () => {
+  it("centres the sun in the side window on wide screens", () => {
+    expect(getDaySunCenterX(1440)).toBe(1080);
+    expect(getDaySunCenterX(WINDOW_SIDE_MIN_WIDTH)).toBe(576);
+  });
+
+  it("centres it in the stacked window on phones and small tablets", () => {
+    expect(getDaySunCenterX(390)).toBe(195);
+    expect(getDaySunCenterX(WINDOW_SIDE_MIN_WIDTH - 1)).toBeCloseTo(383.5);
+  });
+
+  it("keeps the full-screen artwork's sun right of centre at every width", () => {
+    expect(getDaySunCenterX(390, "vivid")).toBeCloseTo(292.5);
+    expect(getDaySunCenterX(1440, "vivid")).toBe(1080);
   });
 });
