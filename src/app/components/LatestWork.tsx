@@ -1,7 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
+import type { CSSProperties } from "react";
 
 import type { LatestItem } from "#lib/data/home";
+
+/** The first row's beat in the homepage load sequence (docs/motion.md). */
+const FIRST_BEAT = 4;
 
 type LatestWorkProps = {
   items: LatestItem[];
@@ -10,7 +14,8 @@ type LatestWorkProps = {
 /**
  * The three newest articles (topped up with hobby projects while there are
  * fewer than three), as ruled rows with a small feature image. Entries without an image get a wave-pattern tile so
- * the rows still line up. The "Latest" heading is for screen readers.
+ * the rows still line up. The "Latest" heading is for screen readers. The rows
+ * rise in after the intro.
  */
 export default function LatestWork({ items }: LatestWorkProps) {
   if (items.length === 0) {
@@ -23,8 +28,12 @@ export default function LatestWork({ items }: LatestWorkProps) {
         Latest
       </h2>
       <ul className="home-latest__list">
-        {items.map((item) => (
-          <li key={item.href}>
+        {items.map((item, index) => (
+          <li
+            key={item.href}
+            className="u-rise"
+            style={{ "--rise": FIRST_BEAT + index } as CSSProperties}
+          >
             <Link href={item.href} className="home-latest__item" prefetch>
               <span className="home-latest__media" aria-hidden="true">
                 {item.image ? (

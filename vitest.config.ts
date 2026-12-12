@@ -3,10 +3,9 @@ import { resolve } from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
-// Configuration for Vitest with Vite 4.x
+// Configuration for Vitest 4 with Vite 7
 export default defineConfig({
-  // For Vite 4.x, the plugins are defined as an array
-  plugins: [react({ fastRefresh: false })],
+  plugins: [react()],
   css: {
     postcss: {
       plugins: [],
