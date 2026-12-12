@@ -6,11 +6,14 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
 
 import { SeascapeCanvas } from "@/components/seascape-canvas";
+
+import { glideScroll } from "./glide-scroll";
 
 type HomeWindowProps = {
   /** The daily note, shown as the window's caption. */
@@ -23,8 +26,11 @@ type Phase = "closed" | "open" | "closing";
 
 /** Matches the longest close transition in globals.css (.home-window). */
 const CLOSE_MS = 820;
-/** When the phone window has finished growing, bring its top into view. */
+/** The phone window's grow and shrink in globals.css (.home-window__stage).
+ *  The page scrolls on the same clock and curve so it's one motion. */
 const GROW_MS = 700;
+const SHRINK_MS = 600;
+const SHRINK_DELAY_MS = 120;
 /** Pointer parallax travel, px each way, and how much of it remains while open. */
 const DRIFT_X = 8;
 const DRIFT_Y = 6;
@@ -37,6 +43,11 @@ const STACKED = "(max-width: 767px)";
 
 function matches(query: string): boolean {
   return typeof window !== "undefined" && !!window.matchMedia?.(query).matches;
+}
+
+/** Room the frame leaves above itself when scrolled to (clears the nav). */
+function scrollMargin(element: Element): number {
+  return Number.parseFloat(getComputedStyle(element).scrollMarginTop) || 0;
 }
 
 /**
@@ -55,7 +66,9 @@ function matches(query: string): boolean {
  * view sinks below the horizon, and the readings rise in on deep water. On
  * stacked (phone) layouts the open window grows to the readings' full height
  * (--win-fit) so the page is the only thing that scrolls; beside the content
- * it stays square and the readings scroll inside it.
+ * it stays square and the readings scroll inside it. As the phone window grows
+ * (or shrinks) the page scrolls with it, on the same clock and curve, to bring
+ * the window's top up under the nav, so the reader sees one motion.
  */
 export default function HomeWindow({ blurb, children }: HomeWindowProps) {
   const [phase, setPhase] = useState<Phase>("closed");
@@ -72,7 +85,9 @@ export default function HomeWindow({ blurb, children }: HomeWindowProps) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const horizonRef = useRef<number | null>(null);
   const closeTimerRef = useRef<number | undefined>(undefined);
-  const growTimerRef = useRef<number | undefined>(undefined);
+  const glideRef = useRef<(() => void) | null>(null);
+  /** Where the page should scroll to once the opening window is in the DOM. */
+  const openScrollRef = useRef<number | null>(null);
 
   const panelId = useId();
   const headingId = useId();
@@ -85,50 +100,58 @@ export default function HomeWindow({ blurb, children }: HomeWindowProps) {
 
   const openWindow = useCallback(() => {
     window.clearTimeout(closeTimerRef.current);
+    glideRef.current?.();
     const root = rootRef.current;
     const frame = frameRef.current;
     if (root && frame) {
+      const rect = frame.getBoundingClientRect();
+      // On phones the page scrolls the window's top up under the nav as it
+      // opens, so aim the sink at where the top will be, not where it is.
+      let top = rect.top;
+      if (matches(STACKED)) {
+        const target = Math.max(
+          0,
+          window.scrollY + rect.top - scrollMargin(frame),
+        );
+        openScrollRef.current = target;
+        top -= target - window.scrollY;
+      }
       // Sink until the horizon sits just inside the top edge, then stop: the
       // front rows of waves stay in view above the readings.
-      const rect = frame.getBoundingClientRect();
       const horizon = horizonRef.current ?? window.innerHeight * 0.5;
-      const pan = Math.min(
-        Math.max(horizon - rect.top - 24, 0),
-        rect.width * 0.6,
-      );
+      const pan = Math.min(Math.max(horizon - top - 24, 0), rect.width * 0.6);
       root.style.setProperty("--dive", `${-Math.round(pan)}px`);
     }
     setPhase("open");
-
-    if (matches(STACKED)) {
-      window.clearTimeout(growTimerRef.current);
-      const reduced = matches(REDUCED_MOTION);
-      growTimerRef.current = window.setTimeout(
-        () => {
-          frameRef.current?.scrollIntoView({
-            block: "start",
-            behavior: reduced ? "auto" : "smooth",
-          });
-        },
-        reduced ? 0 : GROW_MS,
-      );
-    }
   }, []);
 
   const closeWindow = useCallback(() => {
     if (phaseRef.current !== "open") return;
-    window.clearTimeout(growTimerRef.current);
+    glideRef.current?.();
+    openScrollRef.current = null;
     rootRef.current?.style.setProperty("--dive", "0px");
     setPhase("closing");
     triggerRef.current?.focus({ preventScroll: true });
     // On phones the reader may be deep in the readings; once the window
-    // shrinks back to a circle they'd be left below it. Bring it back up.
+    // shrinks back to a circle they'd be left below it. Bring its top back
+    // under the nav as it shrinks, and never past where the shorter page ends.
     const frame = frameRef.current;
-    if (matches(STACKED) && frame && frame.getBoundingClientRect().top < 0) {
-      frame.scrollIntoView({
-        block: "start",
-        behavior: matches(REDUCED_MOTION) ? "auto" : "smooth",
-      });
+    if (matches(STACKED) && frame) {
+      const rect = frame.getBoundingClientRect();
+      const margin = scrollMargin(frame);
+      const shrink = Math.max(rect.height - rect.width, 0);
+      const end =
+        document.documentElement.scrollHeight - window.innerHeight - shrink;
+      let target = window.scrollY;
+      if (rect.top < margin - 1) target += rect.top - margin;
+      target = Math.max(0, Math.min(target, end));
+      if (Math.abs(target - window.scrollY) > 1) {
+        const reduced = matches(REDUCED_MOTION);
+        glideRef.current = glideScroll(target, {
+          duration: reduced ? 0 : SHRINK_MS,
+          delay: reduced ? 0 : SHRINK_DELAY_MS,
+        });
+      }
     }
     closeTimerRef.current = window.setTimeout(
       () => setPhase("closed"),
@@ -167,7 +190,7 @@ export default function HomeWindow({ blurb, children }: HomeWindowProps) {
   useEffect(
     () => () => {
       window.clearTimeout(closeTimerRef.current);
-      window.clearTimeout(growTimerRef.current);
+      glideRef.current?.();
     },
     [],
   );
@@ -211,8 +234,9 @@ export default function HomeWindow({ blurb, children }: HomeWindowProps) {
   }, [panelMounted]);
 
   // The readings' height, for phones, where the open window grows to fit them
-  // (globals.css uses --win-fit only on stacked layouts).
-  useEffect(() => {
+  // (globals.css uses --win-fit only on stacked layouts). A layout effect, so
+  // the window grows straight to its full height from the first frame.
+  useLayoutEffect(() => {
     if (!panelMounted) return;
     const root = rootRef.current;
     const content = contentRef.current;
@@ -232,6 +256,18 @@ export default function HomeWindow({ blurb, children }: HomeWindowProps) {
     observer?.observe(content);
     return () => observer?.disconnect();
   }, [panelMounted]);
+
+  // Phones: scroll the page as the window grows, on the same clock and curve
+  // (after --win-fit above, so the page is already tall enough to get there).
+  useLayoutEffect(() => {
+    if (phase !== "open") return;
+    const target = openScrollRef.current;
+    openScrollRef.current = null;
+    if (target === null || Math.abs(target - window.scrollY) <= 1) return;
+    glideRef.current = glideScroll(target, {
+      duration: matches(REDUCED_MOTION) ? 0 : GROW_MS,
+    });
+  }, [phase]);
 
   // Pointer parallax: the sea drifts a few px against the page, as if seen
   // through a real opening. Fine pointers only; off for reduced motion.
