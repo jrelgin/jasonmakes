@@ -305,6 +305,19 @@ export function SeascapeCanvas({
     const height = rect.height;
     const dpr = getCanvasDpr(skyModeRef.current);
 
+    // Phones fire resize whenever the browser toolbar slides in or out on
+    // scroll, but the canvas is sized in lvh, so nothing actually changed.
+    // Rebuilding anyway stalls a frame and restarts the waves mid-scroll.
+    const current = sceneRef.current;
+    if (
+      current &&
+      Math.round(current.config.dimensions.width) === Math.round(width) &&
+      Math.round(current.config.dimensions.height) === Math.round(height) &&
+      current.config.renderScale === dpr
+    ) {
+      return;
+    }
+
     const nextWidth = Math.round(width * dpr);
     const nextHeight = Math.round(height * dpr);
     if (canvas.width !== nextWidth || canvas.height !== nextHeight) {
@@ -321,9 +334,13 @@ export function SeascapeCanvas({
     ctxRef.current = ctx;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    if (sceneRef.current) {
-      sceneRef.current.config.renderScale = dpr;
-      sceneRef.current = resizeScene(sceneRef.current, { width, height });
+    if (current) {
+      current.config.renderScale = dpr;
+      const resized = resizeScene(current, { width, height });
+      // Keep the sea's clock running so a real resize doesn't snap the waves
+      // back to their opening positions.
+      resized.time = current.time;
+      sceneRef.current = resized;
     } else {
       sceneRef.current = createScene(
         { width, height },
@@ -435,8 +452,14 @@ export function SeascapeCanvas({
   useEffect(() => {
     initScene();
 
+    // One rebuild per frame at most while a window is being dragged.
+    let resizeFrame = 0;
     const handleResize = () => {
-      initScene();
+      if (resizeFrame) return;
+      resizeFrame = requestAnimationFrame(() => {
+        resizeFrame = 0;
+        initScene();
+      });
     };
 
     window.addEventListener("resize", handleResize);
@@ -489,6 +512,7 @@ export function SeascapeCanvas({
 
     return () => {
       window.removeEventListener("resize", handleResize);
+      cancelAnimationFrame(resizeFrame);
       cancelAnimationFrame(rafRef.current);
     };
   }, [initScene]);
