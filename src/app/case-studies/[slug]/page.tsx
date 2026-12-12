@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import DetailPageHeader from "@/components/DetailPageHeader";
 import FeatureImage from "@/components/FeatureImage";
 import JsonLd from "@/components/JsonLd";
-import KeyPointsList from "@/components/KeyPointsList";
 import MetaGrid from "@/components/MetaGrid";
 import PageShell from "@/components/PageShell";
 import MarkdocContent from "@/components/markdoc/MarkdocContent";
@@ -84,8 +83,10 @@ export default async function Page({ params }: Params) {
             backLabel="Case Studies"
             title={caseStudy.title}
           >
-            <MetaGrid items={meta} />
-            <KeyPointsList items={caseStudy.outcomes} variant="detail" />
+            <MetaGrid
+              items={meta}
+              points={{ label: "Outcomes", items: caseStudy.outcomes }}
+            />
           </DetailPageHeader>
 
           {caseStudy.heroImage && (

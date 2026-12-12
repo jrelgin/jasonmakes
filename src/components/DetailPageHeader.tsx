@@ -16,7 +16,7 @@ type DetailPageHeaderProps = {
  * detail pages: a back link, the Gloock title, an optional meta line below it,
  * and the drifting-wave flourish. Nothing else sits above the title — see
  * docs/eyebrows.md. `children` holds any per-section extras (action buttons,
- * MetaGrid, KeyPointsList).
+ * MetaGrid).
  */
 export default function DetailPageHeader({
   backHref,

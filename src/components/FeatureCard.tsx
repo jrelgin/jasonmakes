@@ -1,22 +1,20 @@
 import Image from "next/image";
 import Link from "next/link";
 
-import KeyPointsList from "./KeyPointsList";
-
 type FeatureCardProps = {
   href: string;
   image?: { src: string; alt: string };
   meta?: string;
   title: string;
   excerpt?: string;
-  points?: string[];
   cta: string;
 };
 
 /**
  * FeatureCard — the large frosted card that leads a listing page (the featured
  * case study or hobby project). The image column is optional; when absent the
- * body spans the full grid.
+ * body spans the full grid. It carries title, meta, excerpt and a link only:
+ * outcomes and highlights live on the detail page, not the card.
  */
 export default function FeatureCard({
   href,
@@ -24,7 +22,6 @@ export default function FeatureCard({
   meta,
   title,
   excerpt,
-  points,
   cta,
 }: FeatureCardProps) {
   return (
@@ -57,7 +54,6 @@ export default function FeatureCard({
               {excerpt}
             </p>
           )}
-          {points && <KeyPointsList items={points} variant="compact" max={3} />}
           <span className="mt-6 inline-flex items-center gap-1.5 font-medium text-[var(--u-accent)]">
             {cta}
             <span

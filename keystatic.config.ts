@@ -108,7 +108,8 @@ const caseStudyFields = {
     fields.text({ label: "Outcome", validation: { isRequired: true } }),
     {
       label: "Outcomes",
-      description: "Short, scannable results for listings and page headers.",
+      description:
+        "Up to 3 results, about 15 words each (16 max). Lead with the change or the number, not the activity. Shown on the case study page.",
       itemLabel: ({ value }) => value ?? "Outcome",
     },
   ),
@@ -145,7 +146,8 @@ const hobbyProjectFields = {
     fields.text({ label: "Highlight", validation: { isRequired: true } }),
     {
       label: "Highlights",
-      description: "Short points shown on listing cards and project headers.",
+      description:
+        "Up to 3 points, about 15 words each (16 max). Say what it does or why it is interesting. Shown on the project page.",
       itemLabel: ({ value }) => value ?? "Highlight",
     },
   ),

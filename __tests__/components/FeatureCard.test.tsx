@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import FeatureCard from "../../src/components/FeatureCard";
 
 describe("FeatureCard", () => {
-  it("renders the title, CTA, link, and at most three points", () => {
+  it("renders the title, meta, excerpt, CTA and link, and no list", () => {
     render(
       <FeatureCard
         href="/case-studies/foo"
@@ -12,7 +12,6 @@ describe("FeatureCard", () => {
         meta="Acme · Lead"
         title="Foo Study"
         excerpt="Summary"
-        points={["one", "two", "three", "four"]}
         cta="Read case study"
       />,
     );
@@ -20,9 +19,10 @@ describe("FeatureCard", () => {
     const link = screen.getByRole("link", { name: /Foo Study/ });
     expect(link.getAttribute("href")).toBe("/case-studies/foo");
     expect(screen.getByText("Read case study")).toBeTruthy();
-    expect(screen.getByText("one")).toBeTruthy();
-    expect(screen.getByText("three")).toBeTruthy();
-    expect(screen.queryByText("four")).toBeNull();
+    expect(screen.getByText("Summary")).toBeTruthy();
+    expect(screen.getByText("Acme · Lead")).toBeTruthy();
+    // Outcomes and highlights belong on the detail page, not the card.
+    expect(link.querySelector("ul")).toBeNull();
   });
 
   it("omits the image column and spans the full grid when no image is provided", () => {

@@ -31,7 +31,7 @@ export default async function HobbyProjectsPage() {
           />
 
           {hobbyProjects.length === 0 ? (
-            <EmptyState>No hobby projects yet — check back soon.</EmptyState>
+            <EmptyState>No hobby projects yet. Check back soon.</EmptyState>
           ) : (
             <>
               <div className="u-rise u-rise-1 mt-14">
@@ -46,7 +46,6 @@ export default async function HobbyProjectsPage() {
                     .join(" / ")}
                   title={featured.title}
                   excerpt={featured.excerpt}
-                  points={featured.highlights}
                   cta="View project"
                 />
               </div>

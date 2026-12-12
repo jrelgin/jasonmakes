@@ -4,24 +4,16 @@ import { describe, expect, it } from "vitest";
 import KeyPointsList from "../../src/components/KeyPointsList";
 
 describe("KeyPointsList", () => {
-  it("renders the detail variant as a two-column grid", () => {
-    const { container } = render(
-      <KeyPointsList items={["a", "b"]} variant="detail" />,
-    );
+  it("renders one list item per point with the list style", () => {
+    const { container } = render(<KeyPointsList items={["a", "b"]} />);
 
-    expect(container.querySelector("ul")?.className).toContain(
-      "md:grid-cols-2",
-    );
+    expect(container.querySelector("ul")?.className).toContain("key-points");
     expect(container.querySelectorAll("li").length).toBe(2);
   });
 
-  it("renders the compact variant and respects max", () => {
-    const { container } = render(
-      <KeyPointsList items={["a", "b", "c", "d"]} variant="compact" max={3} />,
-    );
-
-    expect(container.querySelector("ul")?.className).toContain("space-y-2");
-    expect(container.querySelectorAll("li").length).toBe(3);
+  it("does not use the blockquote-style left rule", () => {
+    const { container } = render(<KeyPointsList items={["a"]} />);
+    expect(container.innerHTML).not.toContain("border-l");
   });
 
   it("renders nothing when there are no items", () => {

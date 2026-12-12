@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/check-conventions.mjs\" --hook",
+            "timeout": 60,
+            "statusMessage": "Checking site conventions"
+          }
+        ]
+      }
+    ]
+  }
+}

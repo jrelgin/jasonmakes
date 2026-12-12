@@ -178,6 +178,30 @@
   }
 }
 
+/* Key points (case-study outcomes, hobby highlights): a list, not quotes. A
+ * short accent dash marks each item and wrapped lines hang under the text.
+ * Never a left rule per item: that is the blockquote style. */
+.key-points {
+  display: grid;
+  gap: 0.6rem;
+  font-size: 1rem;
+  line-height: 1.55;
+  color: var(--u-ink-strong);
+}
+
+.key-points > li {
+  position: relative;
+  padding-left: 1.25rem;
+}
+
+.key-points > li::before {
+  /* An en dash glyph, not a drawn rule: it sits on the text and stays crisp. */
+  content: "\2013";
+  position: absolute;
+  left: 0;
+  color: var(--u-accent);
+}
+
 /* =========================================================================
  * Drifting wave — the single animated flourish (CSS-masked, theme-aware)
  * ========================================================================= */

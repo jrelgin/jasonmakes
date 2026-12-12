@@ -31,7 +31,7 @@ export default async function ArticlesPage() {
           />
 
           {articles.length === 0 ? (
-            <EmptyState>No articles yet — check back soon.</EmptyState>
+            <EmptyState>No articles yet. Check back soon.</EmptyState>
           ) : (
             <ul className="u-rise u-rise-1 mt-14 border-t border-[var(--u-hairline)]">
               {articles.map((article, index) => (

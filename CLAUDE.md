@@ -1,5 +1,8 @@
 # Jason Makes - Architectural Overview
 
+## Conventions (read first)
+`docs/conventions.md` is the rulebook for writing, key points, typography, design and engineering patterns on this site. Read the relevant section before changing copy, components or styles. `pnpm check:conventions` enforces the mechanical rules; it runs as a Stop hook (`.claude/settings.json`) on the files you changed and in CI on every pull request and push to `main`. If the hook blocks you, fix the finding. If a rule seems wrong, say so to the user rather than working around it, and change the doc, the script and its tests together.
+
 ## Project Overview
 Jason Makes is a dynamic personal portfolio website built with Next.js 15 that showcases articles and case studies while featuring a unique "Daily Profile" system. Content is edited through Keystatic and committed directly to the repo, while the daily profile aggregates data from external APIs.
 
@@ -79,6 +82,7 @@ The homepage sits on the inner pages' gradient; the animated sea is only seen th
 
 #### Typography Rules
 - **No eyebrows** (small labels above headings) by default. Read `docs/eyebrows.md` before adding any label above a heading; it lists the one allowed case.
+- **Lists are not quotes.** An accent rule down the left edge is the blockquote style. Case-study outcomes and hobby highlights use `KeyPointsList` (a short accent tick per item), only as the last row of the detail page's `MetaGrid`, never on listing cards. Up to 3 points, 16 words each, results first. See `docs/conventions.md`.
 
 #### Editorial Voice
 - **First person, always.** This is Jason's own site: site copy speaks as "I" ("I lead product at Standard Education"), never "Jason does…" or "he…". This covers headings, intros, metadata, UI copy, and generated text such as the daily blurb (its prompt lives in Edge Config as `prompt_blurb_v1`, with a fallback in `lib/providers/openai.ts`).
